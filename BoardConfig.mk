@@ -36,12 +36,14 @@ BOARD_MKBOOTIMG_ARGS += \
     --dtb_offset 0x01f00000
 
 # ABL appends androidboot.boot_devices=soc/1d84000.ufshc (downstream path; the
-# mainline node is soc@0/1d84000.ufshc). With boot_part_uuid set, init ignores
-# boot_devices and finds the boot device from the boot partition's GPT UUID.
-# NOTE: unit specific (this phone's "boot" PARTUUID).
+# mainline node is soc@0/1d84000.ufshc). fs_mgr GetKernelCmdline() takes the
+# first occurrence, and ours comes before ABL's.
+# boot_part_uuid does not work here: init then treats only the SCSI LUN that
+# holds "boot" (LUN 4, sde) as the boot device, strictly, while super,
+# metadata and userdata are on LUN 0 (sda).
 BOARD_KERNEL_CMDLINE := \
     androidboot.hardware=gauguin \
-    androidboot.boot_part_uuid=c9c5dd60-36b0-7ce1-da58-8731d95b4eaf \
+    androidboot.boot_devices=soc@0/1d84000.ufshc \
     androidboot.selinux=permissive \
     console=tty0 loglevel=6 printk.devkmsg=on \
     clk_ignore_unused pd_ignore_unused regulator_ignore_unused \
