@@ -7,6 +7,12 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base.mk)
 $(call inherit-product, device/xiaomi/gauguin_mainline/device.mk)
 
+# Built inside the LineageOS tree: its frameworks/base system server needs
+# the Lineage platform jar (build/make media_system.mk lists it in
+# PRODUCT_SYSTEM_SERVER_JARS and SystemServer.java references it). Only the
+# self-contained SDK makefile; absent in a pure AOSP tree.
+$(call inherit-product-if-exists, vendor/lineage/config/lineage_sdk_common.mk)
+
 PRODUCT_NAME := aosp_gauguin_mainline
 PRODUCT_DEVICE := gauguin_mainline
 PRODUCT_BRAND := Android
