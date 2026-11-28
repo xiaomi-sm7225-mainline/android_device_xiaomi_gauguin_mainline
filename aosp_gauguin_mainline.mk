@@ -12,6 +12,11 @@ $(call inherit-product, device/xiaomi/gauguin_mainline/device.mk)
 # PRODUCT_SYSTEM_SERVER_JARS and SystemServer.java references it). Only the
 # self-contained SDK makefile; absent in a pure AOSP tree.
 $(call inherit-product-if-exists, vendor/lineage/config/lineage_sdk_common.mk)
+# Lineage frameworks/base reads LineageSettings in system_server
+# (KeyGestureController); without the provider it throws an NPE.
+ifneq ($(wildcard vendor/lineage/config/lineage_sdk_common.mk),)
+PRODUCT_PACKAGES += LineageSettingsProvider
+endif
 
 PRODUCT_NAME := aosp_gauguin_mainline
 PRODUCT_DEVICE := gauguin_mainline
