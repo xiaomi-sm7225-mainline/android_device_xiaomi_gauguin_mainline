@@ -76,3 +76,16 @@ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy
 
 # The prebuilt kernel is copied with PRODUCT_COPY_FILES (like db845c)
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+
+# Building inside the LineageOS tree: the Soong modules under vendor/lineage
+# are parsed for every product and expand these lineageVarsPlugin variables
+# (vendor/lineage/config/BoardConfigSoong.mk). Declare them, all empty except
+# KERNEL_ARCH: our kernel is prebuilt, so Lineage's kernel build stays unused.
+ifneq ($(wildcard vendor/lineage/config/BoardConfigSoong.mk),)
+KERNEL_ARCH := arm64
+$(call add_soong_config_namespace,lineageVarsPlugin)
+$(foreach v,KERNEL_ARCH KERNEL_BUILD_OUT_PREFIX KERNEL_CROSS_COMPILE KERNEL_MAKE_CMD \
+    KERNEL_MAKE_FLAGS KERNEL_PATH PATH_OVERRIDE_SOONG TARGET_KERNEL_CONFIG \
+    TARGET_KERNEL_SOURCE TARGET_KERNEL_PLATFORM_TARGET TARGET_MAX_PAGE_SIZE_SUPPORTED \
+    TARGET_PREBUILT_KERNEL_HEADERS,$(eval $(call add_soong_config_var,lineageVarsPlugin,$(v))))
+endif
