@@ -48,6 +48,10 @@ BOARD_KERNEL_CMDLINE := \
     panic=0
 
 # Partitions (Lineage tree)
+# A-only device (no _a/_b partitions). build/make/core/board_config.mk
+# defaults AB_OTA_UPDATER to true when unset, which also makes the super
+# size check require the group to fit in half of super.
+AB_OTA_UPDATER := false
 BOARD_FLASH_BLOCK_SIZE := 262144
 BOARD_BOOTIMAGE_PARTITION_SIZE := 134217728
 BOARD_DTBOIMG_PARTITION_SIZE := 33554432
