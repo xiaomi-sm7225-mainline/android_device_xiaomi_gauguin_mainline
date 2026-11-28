@@ -1,0 +1,55 @@
+// Mesa 26.2.7 (freedreno GLES + turnip Vulkan, msm KMD), built from verified
+// upstream sources by gauguin-6.18/scripts/build-mesa-android.sh and copied
+// to ../prebuilts/mesa by scripts/aosp-prebuilts.sh. Same approach as the
+// Linaro db845c Mesa prebuilts.
+
+soong_namespace {
+}
+
+cc_defaults {
+    name: "gauguin_mesa_prebuilt_defaults",
+    vendor: true,
+    compile_multilib: "64",
+    strip: { none: true },
+    // built against android-stub; real libs come from the device
+    check_elf_files: false,
+}
+
+cc_prebuilt_library_shared {
+    name: "libgallium_dri",
+    defaults: ["gauguin_mesa_prebuilt_defaults"],
+    srcs: ["prebuilts/mesa/libgallium_dri.so"],
+    shared_libs: ["liblog", "libsync", "libz"],
+}
+
+cc_prebuilt_library_shared {
+    name: "libEGL_mesa",
+    defaults: ["gauguin_mesa_prebuilt_defaults"],
+    relative_install_path: "egl",
+    srcs: ["prebuilts/mesa/libEGL_mesa.so"],
+    shared_libs: ["libgallium_dri", "libhardware", "liblog", "libnativewindow", "libsync"],
+}
+
+cc_prebuilt_library_shared {
+    name: "libGLESv1_CM_mesa",
+    defaults: ["gauguin_mesa_prebuilt_defaults"],
+    relative_install_path: "egl",
+    srcs: ["prebuilts/mesa/libGLESv1_CM_mesa.so"],
+    shared_libs: ["libgallium_dri"],
+}
+
+cc_prebuilt_library_shared {
+    name: "libGLESv2_mesa",
+    defaults: ["gauguin_mesa_prebuilt_defaults"],
+    relative_install_path: "egl",
+    srcs: ["prebuilts/mesa/libGLESv2_mesa.so"],
+    shared_libs: ["libgallium_dri"],
+}
+
+cc_prebuilt_library_shared {
+    name: "vulkan.freedreno",
+    defaults: ["gauguin_mesa_prebuilt_defaults"],
+    relative_install_path: "hw",
+    srcs: ["prebuilts/mesa/libvulkan_freedreno.so"],
+    shared_libs: ["libhardware", "liblog", "libnativewindow", "libsync", "libz"],
+}

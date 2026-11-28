@@ -1,0 +1,21 @@
+import /vendor/etc/init/hw/init.gauguin.usb.rc
+
+on early-init
+    # kernel modules: none, everything is built in (phase 1)
+    mount debugfs debugfs /sys/kernel/debug
+
+on init
+    # GPU/DRM render node permissions are handled by ueventd.rc
+
+on fs
+    mount_all /vendor/etc/fstab.default --early
+
+on late-fs
+    mount_all /vendor/etc/fstab.default --late
+
+on post-fs-data
+    mkdir /data/vendor 0771 root root
+
+on boot
+    # Touch firmware and GPU firmware are loaded by the kernel from /vendor/firmware
+    swapon_all /vendor/etc/fstab.default

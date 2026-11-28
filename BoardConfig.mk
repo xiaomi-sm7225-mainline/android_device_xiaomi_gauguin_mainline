@@ -1,0 +1,78 @@
+#
+# Xiaomi Mi 10T Lite 5G (gauguin), mainline-based 6.18 kernel.
+# Values marked "(Lineage tree)" come from device/xiaomi/gauguin/BoardConfig.mk
+# for the same hardware; "(stock boot.img)" from unpack_bootimg of the
+# phone's boot image.
+#
+
+DEVICE_PATH := device/xiaomi/gauguin_mainline
+
+# Architecture (Lineage tree), 64-bit only
+TARGET_ARCH := arm64
+TARGET_ARCH_VARIANT := armv8-2a-dotprod
+TARGET_CPU_ABI := arm64-v8a
+TARGET_CPU_VARIANT := cortex-a55
+
+TARGET_BOARD_PLATFORM := sm6350
+TARGET_BOOTLOADER_BOARD_NAME := gauguin
+TARGET_NO_BOOTLOADER := true
+# Keep the recovery that is already on the phone for now
+TARGET_NO_RECOVERY := true
+
+# Kernel: prebuilt Image.gz + DTB from gauguin-6.18/scripts (see device.mk)
+TARGET_NO_KERNEL := false
+BOARD_BOOT_HEADER_VERSION := 2
+BOARD_KERNEL_BASE := 0x00000000
+BOARD_KERNEL_PAGESIZE := 4096
+BOARD_INCLUDE_DTB_IN_BOOTIMG := true
+BOARD_PREBUILT_DTBIMAGE_DIR := $(DEVICE_PATH)/prebuilts/dtb
+BOARD_PREBUILT_DTBOIMAGE := $(DEVICE_PATH)/prebuilts/dtbo.img
+# Offsets (stock boot.img)
+BOARD_MKBOOTIMG_ARGS += \
+    --header_version $(BOARD_BOOT_HEADER_VERSION) \
+    --kernel_offset 0x00008000 \
+    --ramdisk_offset 0x01000000 \
+    --tags_offset 0x00000100 \
+    --dtb_offset 0x01f00000
+
+# ABL appends androidboot.boot_devices=soc/1d84000.ufshc (downstream path; the
+# mainline node is soc@0/1d84000.ufshc). With boot_part_uuid set, init ignores
+# boot_devices and finds the boot device from the boot partition's GPT UUID.
+# NOTE: unit specific (this phone's "boot" PARTUUID).
+BOARD_KERNEL_CMDLINE := \
+    androidboot.hardware=gauguin \
+    androidboot.boot_part_uuid=c9c5dd60-36b0-7ce1-da58-8731d95b4eaf \
+    androidboot.selinux=permissive \
+    console=tty0 loglevel=6 printk.devkmsg=on \
+    clk_ignore_unused pd_ignore_unused regulator_ignore_unused \
+    panic=0
+
+# Partitions (Lineage tree)
+BOARD_FLASH_BLOCK_SIZE := 262144
+BOARD_BOOTIMAGE_PARTITION_SIZE := 134217728
+BOARD_DTBOIMG_PARTITION_SIZE := 33554432
+BOARD_USES_METADATA_PARTITION := true
+
+BOARD_SUPER_PARTITION_SIZE := 9126805504
+BOARD_SUPER_PARTITION_GROUPS := qti_dynamic_partitions
+BOARD_QTI_DYNAMIC_PARTITIONS_SIZE := 9122611200
+BOARD_QTI_DYNAMIC_PARTITIONS_PARTITION_LIST := system system_ext product vendor
+BOARD_BUILD_SUPER_IMAGE_BY_DEFAULT := true
+
+BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := erofs
+TARGET_COPY_OUT_SYSTEM_EXT := system_ext
+BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := erofs
+TARGET_COPY_OUT_PRODUCT := product
+BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := erofs
+TARGET_COPY_OUT_VENDOR := vendor
+BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := erofs
+
+TARGET_USERIMAGES_USE_F2FS := true
+BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := f2fs
+
+# VINTF / SELinux (permissive via cmdline for phase 1)
+DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/manifest.xml
+BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy
+
+# The prebuilt kernel is copied with PRODUCT_COPY_FILES (like db845c)
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true

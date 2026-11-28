@@ -1,0 +1,9 @@
+# DRM (msm display + Adreno render node), DMA heaps, input
+/dev/dri/card*            0666   system     graphics
+/dev/dri/renderD*         0666   system     graphics
+/dev/dma_heap/system      0444   system     system
+/dev/dma_heap/system-uncached 0444 system   system
+/dev/input/*              0660   root       input
+
+# Firmware lookup (GPU sqe/gmu/zap, touch) is done by the kernel from these
+firmware_directories /vendor/firmware/ /vendor/firmware/qcom/
