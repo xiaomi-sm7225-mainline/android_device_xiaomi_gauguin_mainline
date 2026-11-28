@@ -82,6 +82,9 @@ BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 # (vendor/lineage/config/BoardConfigSoong.mk). Declare them, all empty except
 # KERNEL_ARCH: our kernel is prebuilt, so Lineage's kernel build stays unused.
 ifneq ($(wildcard vendor/lineage/config/BoardConfigSoong.mk),)
+# vendor/lineage/build/tasks/kernel.mk (included for every product) requires a
+# kernel to build or this; it then installs $(PRODUCT_OUT)/kernel from it.
+TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilts/Image.gz
 KERNEL_ARCH := arm64
 $(call add_soong_config_namespace,lineageVarsPlugin)
 $(foreach v,KERNEL_ARCH KERNEL_BUILD_OUT_PREFIX KERNEL_CROSS_COMPILE KERNEL_MAKE_CMD \
