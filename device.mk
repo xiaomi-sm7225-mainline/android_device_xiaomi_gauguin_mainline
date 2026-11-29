@@ -122,3 +122,13 @@ PRODUCT_COPY_FILES += \
 
 # Dalvik heap for a 6 GB phone; the built-in default (16 MB) made SystemUI OOM.
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
+
+# Bluetooth: WCN399x on UART1 via hci_qca; AOSP default AIDL HAL uses the
+# kernel HCI user channel. Firmware from the phone's bluetooth partition.
+PRODUCT_PACKAGES += android.hardware.bluetooth-service.default
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/prebuilts/firmware/qca/crbtfw32.tlv:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crbtfw32.tlv \
+    $(DEVICE_PATH)/prebuilts/firmware/qca/crnv32.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crnv32.bin \
+    $(DEVICE_PATH)/prebuilts/firmware/qca/crnv32u.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crnv32u.bin \
+    frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
+    frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
