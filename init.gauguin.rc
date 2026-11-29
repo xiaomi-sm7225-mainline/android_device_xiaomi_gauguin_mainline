@@ -14,8 +14,12 @@ on late-fs
     mount_all /vendor/etc/fstab.default --late
 
 on post-fs-data
-    mkdir /data/vendor 0771 root root
+    mkdir /data/vendor 0771 root root encryption=Require
 
 on boot
     # Touch firmware and GPU firmware are loaded by the kernel from /vendor/firmware
     swapon_all /vendor/etc/fstab.default
+    # BRINGUP: no charger/fuel gauge driver yet, so Android does not know it
+    # is on USB power and suspends the whole system at screen timeout, taking
+    # adb down with it. Hold a wakelock until charger detection works.
+    write /sys/power/wake_lock gauguin_bringup
