@@ -103,6 +103,11 @@ $(foreach v,KERNEL_ARCH KERNEL_BUILD_OUT_PREFIX KERNEL_CROSS_COMPILE KERNEL_MAKE
 endif
 
 # Wi-Fi: ath10k (WCN3991) via nl80211, no vendor driver library
+# Legacy Wi-Fi HAL: the fallback stub makes the AIDL HAL refuse to start
+# ("Can not initialize the vendor function pointer table"). 'emulator'
+# selects device/generic/goldfish libwifi-hal-emu, a generic nl80211
+# implementation (wlan0/wlan1); qcwcn would need downstream vendor commands.
+BOARD_WLAN_DEVICE := emulator
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211
 BOARD_HOSTAPD_DRIVER := NL80211
 WPA_SUPPLICANT_VERSION := VER_0_8_X
