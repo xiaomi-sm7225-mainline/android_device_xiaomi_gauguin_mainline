@@ -58,7 +58,8 @@ PRODUCT_PACKAGES += \
     vulkan.freedreno \
     com.android.hardware.graphics.composer.drm_hwcomposer \
     android.hardware.graphics.allocator-service.minigbm \
-    mapper.minigbm
+    mapper.minigbm \
+    gralloc.minigbm
 
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.egl=mesa \
@@ -118,8 +119,3 @@ PRODUCT_COPY_FILES += \
 
 # Dalvik heap for a 6 GB phone; the built-in default (16 MB) made SystemUI OOM.
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
-
-# BRINGUP: UBWC-compressed scanout buffers show up as garbage on the panel
-# (GPU rendering itself is fine: screencap was correct). Allocate linear
-# buffers until the sm6350 UBWC configuration (mdss/DPU vs a6xx) is sorted.
-PRODUCT_VENDOR_PROPERTIES += vendor.minigbm.debug=nocompression

@@ -9,3 +9,5 @@
 /vendor/lib(64)?/libgallium_dri\.so                                      u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/egl/lib(EGL|GLESv1_CM|GLESv2)_mesa\.so                  u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/hw/vulkan\.freedreno\.so                                u:object_r:same_process_hal_file:s0
+# gralloc0 module: Mesa's u_gralloc "cros" backend reads buffer info (modifier) through it
+/vendor/lib(64)?/hw/gralloc\.minigbm\.so                                 u:object_r:same_process_hal_file:s0
