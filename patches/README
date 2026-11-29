@@ -1,0 +1,6 @@
+Patches to AOSP projects outside this device tree (apply with git am in the
+named project; keep them until merged upstream):
+
+external/tinyalsa_new/0001-pcm-use-the-refined-hw-params-...patch
+    Thresholds/buffer size from the refined hw params. Without it the q6asm
+    period rounding makes ALSA report false xruns: choppy speaker audio.

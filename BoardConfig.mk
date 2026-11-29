@@ -41,6 +41,8 @@ BOARD_MKBOOTIMG_ARGS += \
 # boot_part_uuid does not work here: init then treats only the SCSI LUN that
 # holds "boot" (LUN 4, sde) as the boot device, strictly, while super,
 # metadata and userdata are on LUN 0 (sda).
+# audio.tinyalsa.simulate_input: no microphone path yet (WCD937x), so the
+# example audio HAL uses its stub for capture instead of the q6 PCM.
 # firmware_class.path: msm requests the GPU firmware with a direct load,
 # which does not fall back to ueventd's firmware_directories.
 BOARD_KERNEL_CMDLINE := \
@@ -48,6 +50,7 @@ BOARD_KERNEL_CMDLINE := \
     firmware_class.path=/vendor/firmware/ \
     androidboot.boot_devices=soc@0/1d84000.ufshc \
     androidboot.selinux=permissive \
+    androidboot.audio.tinyalsa.simulate_input=true \
     console=tty0 loglevel=6 printk.devkmsg=on \
     clk_ignore_unused pd_ignore_unused regulator_ignore_unused \
     panic=0
