@@ -192,6 +192,8 @@ PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl
 # ADSP: hexagonrpcd serves the sensor PD (and root PD) the files it reads over
 # fastrpc. Without it the sensor PD's watchdog crashes the whole ADSP 40 s
 # after boot ("USER-PD DOG detects stalled initialization"), taking audio down.
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/scripts/adsp-start.sh:$(TARGET_COPY_OUT_VENDOR)/bin/adsp-start.sh
 PRODUCT_PACKAGES += \
     hexagonrpcd \
     hexagonrpcd-adsp-rootpd.rc \

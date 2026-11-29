@@ -30,3 +30,14 @@ on shutdown
     write /sys/bus/i2c/drivers/cs35l41/unbind 0-0041
     write /sys/bus/i2c/drivers/cs35l41/unbind 0-0040
     write /sys/bus/platform/drivers/qcom_q6v5_pas/unbind 3000000.remoteproc
+
+# The ADSP is not booted by the kernel: its auto-boot runs at probe time,
+# before /vendor (firmware) is mounted, and fails silently. Start it here;
+# hexagonrpcd then attaches (init restarts it until /dev/fastrpc-adsp exists).
+service vendor.adsp-start /vendor/bin/adsp-start.sh
+    user root
+    oneshot
+    disabled
+
+on post-fs
+    start vendor.adsp-start
