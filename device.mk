@@ -124,12 +124,15 @@ PRODUCT_COPY_FILES += \
 $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
 # Bluetooth: WCN399x on UART1 via hci_qca; AOSP default AIDL HAL uses the
-# kernel HCI user channel. Firmware from the phone's bluetooth partition.
-PRODUCT_PACKAGES += \
-    android.hardware.bluetooth-service.default \
-    bt-set-address.gauguin
+# kernel HCI user channel. Firmware from the phone's bluetooth partition; also
+# in the boot ramdisk because hci_qca powers the chip up before /vendor is
+# mounted (otherwise HCI_SETUP stays set and the HAL never sees hci0).
+PRODUCT_PACKAGES += android.hardware.bluetooth-service.default
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/prebuilts/firmware/qca/crbtfw32.tlv:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crbtfw32.tlv \
+    $(DEVICE_PATH)/prebuilts/firmware/qca/crbtfw32.tlv:$(TARGET_COPY_OUT_RAMDISK)/lib/firmware/qca/crbtfw32.tlv \
+    $(DEVICE_PATH)/prebuilts/firmware/qca/crnv32u.bin:$(TARGET_COPY_OUT_RAMDISK)/lib/firmware/qca/crnv32u.bin \
+    $(DEVICE_PATH)/prebuilts/firmware/qca/crnv32.bin:$(TARGET_COPY_OUT_RAMDISK)/lib/firmware/qca/crnv32.bin \
     $(DEVICE_PATH)/prebuilts/firmware/qca/crnv32.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crnv32.bin \
     $(DEVICE_PATH)/prebuilts/firmware/qca/crnv32u.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crnv32u.bin \
     frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
