@@ -181,3 +181,9 @@ PRODUCT_VENDOR_PROPERTIES += \
     bluetooth.profile.pan.nap.enabled=true \
     bluetooth.profile.pan.panu.enabled=true \
     bluetooth.profile.pbap.server.enabled=true
+
+# Codec2: use the AIDL software codec service (media.swcodec). The default
+# selection is HIDL, and there is no hwservicemanager, so no software
+# decoder could be created (only playback offloaded to the HAL worked).
+# Same as Cuttlefish.
+PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl
