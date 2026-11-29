@@ -1,0 +1,28 @@
+# Modem / Wi-Fi userspace (see qcom/README)
+
+on post-fs-data
+    mkdir /data/vendor/rmtfs 0770 root system
+    mkdir /data/vendor/tmp 0770 root system
+    mkdir /data/vendor/tmp/tqftpserv 0770 root system
+    start vendor.tqftpserv
+
+# File service for the modem (wlanmdsp.mbn etc. from /vendor/firmware)
+service vendor.tqftpserv /vendor/bin/tqftpserv
+    class core
+    user root
+    group root system
+    disabled
+
+# EFS service. No -P: never opens partitions, only the image copies in
+# /data/vendor/rmtfs (modem_fs1, modem_fs2, modem_fsg, modem_fsc).
+# -s: start the modem remoteproc once rmtfs is ready.
+service vendor.rmtfs /vendor/bin/rmtfs -o /data/vendor/rmtfs -s -v
+    class core
+    user root
+    group root system
+    disabled
+
+# BRINGUP: only start the modem after the EFS copies have been put in place
+# and this property was set by hand.
+on property:persist.vendor.rmtfs.enable=1
+    start vendor.rmtfs

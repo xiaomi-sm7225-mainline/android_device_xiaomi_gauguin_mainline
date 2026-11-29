@@ -11,7 +11,7 @@ PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
-PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/graphics
+PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/graphics $(DEVICE_PATH)/qcom
 
 # Resource overlays
 DEVICE_PACKAGE_OVERLAYS += $(DEVICE_PATH)/overlay
@@ -137,3 +137,13 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/prebuilts/firmware/qca/crnv32u.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crnv32u.bin \
     frameworks/native/data/etc/android.hardware.bluetooth.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth.xml \
     frameworks/native/data/etc/android.hardware.bluetooth_le.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.bluetooth_le.xml
+
+# Modem (MPSS) + Wi-Fi (ath10k on WCN3991). Firmware is generated into
+# prebuilts by gauguin-6.18/scripts/aosp-prebuilts.sh (not committed).
+PRODUCT_PACKAGES += rmtfs tqftpserv
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/qcom/modem.gauguin.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/modem.gauguin.rc \
+    $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/modem.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/modem.mbn \
+    $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/wlanmdsp.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/wlanmdsp.mbn \
+    $(DEVICE_PATH)/prebuilts/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin \
+    frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml

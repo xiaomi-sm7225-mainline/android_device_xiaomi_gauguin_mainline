@@ -1,0 +1,4 @@
+// Userspace for the modem/Wi-Fi bring-up (copies of linux-msm projects,
+// see README). Own namespace: the Lineage vendor blobs also define libqrtr.
+soong_namespace {
+}
