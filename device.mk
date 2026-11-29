@@ -77,7 +77,7 @@ PRODUCT_COPY_FILES += \
 
 # Generic / software HALs for phase 1 (no audio, RIL, camera, Wi-Fi yet)
 PRODUCT_PACKAGES += \
-    android.hardware.health-service.example \
+    android.hardware.health-service.gauguin \
     android.hardware.usb-service.example \
     android.hardware.power-service.example \
     com.android.hardware.keymint.rust_nonsecure \

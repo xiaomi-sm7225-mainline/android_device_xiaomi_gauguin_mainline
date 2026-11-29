@@ -1,0 +1,11 @@
+// Health HAL for gauguin (mainline kernel): battery from the PM7250B ADC.
+cc_binary {
+    name: "android.hardware.health-service.gauguin",
+    relative_install_path: "hw",
+    vendor: true,
+    defaults: ["libhealth_aidl_impl_user"],
+    static_libs: ["libhealth_aidl_impl"],
+    srcs: ["health.cpp"],
+    init_rc: ["android.hardware.health-service.gauguin.rc"],
+    vintf_fragments: ["android.hardware.health-service.gauguin.xml"],
+}

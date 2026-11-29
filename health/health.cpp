@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: Apache-2.0
+/*
+ * Health HAL for gauguin with the mainline kernel.
+ *
+ * There is no PM7250B charger (SMB5) or fuel gauge (QG) driver in mainline,
+ * so the kernel exposes no battery power_supply. USB presence comes from the
+ * TCPM power supply (handled by the generic BatteryMonitor). This service
+ * fills in the battery from the PM7250B ADC5 channels:
+ *   vbat_sns  battery voltage (uV)
+ *   chg_temp  charger temperature (milli-degC), used as the battery
+ *             temperature until the battery thermistor channel is supported
+ * and estimates the level from the battery profile's OCV table
+ * (ocv_table.h). The estimate reads high while charging (IR drop).
+ *
+ * Stopgap until proper SMB5/QG drivers exist.
+ */
+
+#include <dirent.h>
+
+#include <algorithm>
+#include <memory>
+#include <string>
+
+#include <android-base/file.h>
+#include <android-base/logging.h>
+#include <android-base/parseint.h>
+#include <android-base/strings.h>
+#include <android/binder_interface_utils.h>
+#include <health-impl/Health.h>
+#include <health/utils.h>
+
+#include "ocv_table.h"
+
+using aidl::android::hardware::health::BatteryHealth;
+using aidl::android::hardware::health::BatteryStatus;
+using aidl::android::hardware::health::HalHealthLoop;
+using aidl::android::hardware::health::Health;
+using aidl::android::hardware::health::HealthInfo;
+
+namespace {
+
+constexpr const char* kIioRoot = "/sys/bus/iio/devices";
+// PM7250B (SID 2) ADC5
+constexpr const char* kAdcName = "pmic@2:adc@3100";
+constexpr int kDesignCapacityUah = 4820000;
+
+std::string FindAdcDir() {
+    std::unique_ptr<DIR, decltype(&closedir)> dir(opendir(kIioRoot), closedir);
+    if (!dir) return {};
+    while (struct dirent* e = readdir(dir.get())) {
+        if (!android::base::StartsWith(e->d_name, "iio:device")) continue;
+        std::string path = std::string(kIioRoot) + "/" + e->d_name;
+        std::string name;
+        if (android::base::ReadFileToString(path + "/name", &name) &&
+            android::base::Trim(name).find(kAdcName) != std::string::npos)
+            return path;
+    }
+    return {};
+}
+
+bool ReadInt(const std::string& path, int* out) {
+    std::string s;
+    return android::base::ReadFileToString(path, &s) &&
+           android::base::ParseInt(android::base::Trim(s), out);
+}
+
+int OcvToPercent(int mv) {
+    constexpr size_t n = sizeof(kOcvTable) / sizeof(kOcvTable[0]);
+    if (mv >= kOcvTable[0].mv) return kOcvTable[0].pct;
+    for (size_t i = 1; i < n; i++) {
+        const OcvPoint& hi = kOcvTable[i - 1];
+        const OcvPoint& lo = kOcvTable[i];
+        if (mv >= lo.mv) {
+            if (hi.mv == lo.mv) return lo.pct;
+            return lo.pct + (mv - lo.mv) * (hi.pct - lo.pct) / (hi.mv - lo.mv);
+        }
+    }
+    return kOcvTable[n - 1].pct;
+}
+
+class HealthGauguin : public Health {
+  public:
+    using Health::Health;
+
+  protected:
+    void UpdateHealthInfo(HealthInfo* info) override {
+        if (adc_dir_.empty()) adc_dir_ = FindAdcDir();
+        if (adc_dir_.empty()) {
+            LOG(WARNING) << "PM7250B ADC not found";
+            return;
+        }
+
+        int vbat_uv;
+        if (!ReadInt(adc_dir_ + "/in_voltage_vbat_sns_input", &vbat_uv)) return;
+        int mv = vbat_uv / 1000;
+        // Smooth out load spikes
+        avg_mv_ = avg_mv_ ? (avg_mv_ * 3 + mv) / 4 : mv;
+
+        int level = std::clamp(OcvToPercent(avg_mv_), 0, 100);
+        bool plugged = info->chargerAcOnline || info->chargerUsbOnline ||
+                       info->chargerWirelessOnline || info->chargerDockOnline;
+
+        info->batteryPresent = true;
+        info->batteryLevel = level;
+        info->batteryVoltageMillivolts = mv;
+        info->batteryHealth = BatteryHealth::GOOD;
+        info->batteryTechnology = "Li-ion";
+        info->batteryFullChargeUah = kDesignCapacityUah;
+        info->batteryFullChargeDesignCapacityUah = kDesignCapacityUah;
+        info->batteryChargeCounterUah = kDesignCapacityUah / 100 * level;
+        if (!plugged)
+            info->batteryStatus = BatteryStatus::DISCHARGING;
+        else
+            info->batteryStatus = level >= 100 ? BatteryStatus::FULL : BatteryStatus::CHARGING;
+
+        int temp_mc;
+        if (ReadInt(adc_dir_ + "/in_temp_chg_temp_input", &temp_mc))
+            info->batteryTemperatureTenthsCelsius = temp_mc / 100;
+    }
+
+  private:
+    std::string adc_dir_;
+    int avg_mv_ = 0;
+};
+
+}  // namespace
+
+int main() {
+    auto config = std::make_unique<healthd_config>();
+    ::android::hardware::health::InitHealthdConfig(config.get());
+    auto binder = ndk::SharedRefBase::make<HealthGauguin>("default", std::move(config));
+    LOG(INFO) << "Starting gauguin health HAL.";
+    auto loop = std::make_shared<HalHealthLoop>(binder, binder);
+    return loop->StartLoop();
+}
