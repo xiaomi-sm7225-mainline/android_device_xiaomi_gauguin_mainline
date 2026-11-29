@@ -95,9 +95,6 @@ PRODUCT_VENDOR_PROPERTIES += \
 
 PRODUCT_PACKAGES += Launcher3QuickStep
 
-# The 6.18 ACK has no C ashmem driver (Rust only, not built), so use memfd.
-# libcutils only picks memfd by itself from vendor API level 202604.
-PRODUCT_SYSTEM_PROPERTIES += sys.use_memfd=true
 
 # Audio: AOSP example AIDL audio HAL (no real hardware yet, like Cuttlefish).
 # Without any audio HAL audioserver crashes in AudioFlinger::onFirstRef and
