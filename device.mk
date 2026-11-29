@@ -156,6 +156,7 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.wifi-service \
     wpa_supplicant \
-    wpa_supplicant.conf \
     hostapd
 PRODUCT_VENDOR_PROPERTIES += wifi.interface=wlan0
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/wifi/wpa_supplicant.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant.conf
