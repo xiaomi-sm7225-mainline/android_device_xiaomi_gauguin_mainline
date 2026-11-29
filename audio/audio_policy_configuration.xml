@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Phase 1: only the primary module of the AOSP example AIDL audio HAL
+     (primary_audio_policy_configuration.xml is Cuttlefish's, Apache-2.0).
+     The example HAL creates its IModule instances from this file. -->
+<audioPolicyConfiguration version="7.0" xmlns:xi="http://www.w3.org/2001/XInclude">
+    <globalConfiguration speaker_drc_enabled="false"/>
+    <modules>
+        <xi:include href="primary_audio_policy_configuration.xml"/>
+    </modules>
+</audioPolicyConfiguration>

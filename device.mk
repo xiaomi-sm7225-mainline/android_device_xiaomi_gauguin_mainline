@@ -105,3 +105,6 @@ $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 # takes over). With the default card% pattern drm_hwcomposer stops at the
 # first missing node and falls back to a headless 1024x768 display.
 PRODUCT_VENDOR_PROPERTIES += vendor.hwc.drm.device=/dev/dri/card1
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+    $(DEVICE_PATH)/audio/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml
