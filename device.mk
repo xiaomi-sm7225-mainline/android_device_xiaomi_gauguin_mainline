@@ -146,4 +146,7 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/modem.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/modem.mbn \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/wlanmdsp.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/wlanmdsp.mbn \
     $(DEVICE_PATH)/prebuilts/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin \
+    $(DEVICE_PATH)/prebuilts/firmware/ath10k/WCN3990/hw1.0/board.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/board.bin \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/modem_pr,$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/modem_pr)
