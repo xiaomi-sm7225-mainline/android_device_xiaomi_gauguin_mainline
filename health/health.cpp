@@ -7,8 +7,11 @@
  * TCPM power supply (handled by the generic BatteryMonitor). This service
  * fills in the battery from the PM7250B ADC5 channels:
  *   vbat_sns  battery voltage (uV)
- *   chg_temp  charger temperature (milli-degC), used as the battery
- *             temperature until the battery thermistor channel is supported
+ *   die_temp  PMIC die temperature (milli-degC), used as the battery
+ *             temperature until the battery thermistor channel is supported.
+ *             (chg_temp is not usable: with USB unplugged the charger is off
+ *             and it reads bogus high values, which made Android shut down
+ *             with "shutdown,thermal,battery".)
  * and estimates the level from the battery profile's OCV table
  * (ocv_table.h). The estimate reads high while charging (IR drop).
  *
@@ -113,14 +116,21 @@ class HealthGauguin : public Health {
         else
             info->batteryStatus = level >= 100 ? BatteryStatus::FULL : BatteryStatus::CHARGING;
 
+        // Never let a bogus reading trigger a thermal shutdown: accept
+        // -20..70 C, otherwise keep the last good value.
         int temp_mc;
-        if (ReadInt(adc_dir_ + "/in_temp_chg_temp_input", &temp_mc))
-            info->batteryTemperatureTenthsCelsius = temp_mc / 100;
+        if (ReadInt(adc_dir_ + "/in_temp_die_temp_input", &temp_mc) &&
+            temp_mc > -20000 && temp_mc < 70000)
+            temp_tenths_ = temp_mc / 100;
+        else
+            LOG(WARNING) << "ignoring PMIC temperature reading";
+        info->batteryTemperatureTenthsCelsius = temp_tenths_;
     }
 
   private:
     std::string adc_dir_;
     int avg_mv_ = 0;
+    int temp_tenths_ = 250;
 };
 
 }  // namespace
