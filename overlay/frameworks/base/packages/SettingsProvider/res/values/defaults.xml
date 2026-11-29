@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    BRINGUP: stay awake while plugged in. Suspend (s2idle) works, but it drops
+    the USB gadget, so adb would be lost at every screen timeout while the
+    phone is connected.
+-->
+<resources>
+    <bool name="def_stay_on_while_plugged_in">true</bool>
+</resources>

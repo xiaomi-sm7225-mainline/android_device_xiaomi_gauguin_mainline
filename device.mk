@@ -13,6 +13,9 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/graphics
 
+# Resource overlays
+DEVICE_PACKAGE_OVERLAYS += $(DEVICE_PATH)/overlay
+
 # Building inside the LineageOS tree: hardware/lineage/compat redefines the
 # protobuf vendorcompat prebuilts; Lineage products exclude the AOSP copy
 # (vendor/lineage/config/common.mk). Do the same, but only in that tree.
