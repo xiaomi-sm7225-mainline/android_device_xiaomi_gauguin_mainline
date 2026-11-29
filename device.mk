@@ -125,7 +125,9 @@ $(call inherit-product, frameworks/native/build/phone-xhdpi-6144-dalvik-heap.mk)
 
 # Bluetooth: WCN399x on UART1 via hci_qca; AOSP default AIDL HAL uses the
 # kernel HCI user channel. Firmware from the phone's bluetooth partition.
-PRODUCT_PACKAGES += android.hardware.bluetooth-service.default
+PRODUCT_PACKAGES += \
+    android.hardware.bluetooth-service.default \
+    bt-set-address.gauguin
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/prebuilts/firmware/qca/crbtfw32.tlv:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crbtfw32.tlv \
     $(DEVICE_PATH)/prebuilts/firmware/qca/crnv32.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qca/crnv32.bin \
