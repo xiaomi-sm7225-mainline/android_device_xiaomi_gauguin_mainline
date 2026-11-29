@@ -100,3 +100,8 @@ PRODUCT_SYSTEM_PROPERTIES += sys.use_memfd=true
 # the system_server watchdog kills AudioService's wait in setLowRamDevice.
 PRODUCT_PACKAGES += com.android.hardware.audio
 $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
+
+# The msm KMS device is card1 (card0, the boot simpledrm, is gone once msm
+# takes over). With the default card% pattern drm_hwcomposer stops at the
+# first missing node and falls back to a headless 1024x768 display.
+PRODUCT_VENDOR_PROPERTIES += vendor.hwc.drm.device=/dev/dri/card1
