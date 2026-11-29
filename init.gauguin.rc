@@ -19,6 +19,9 @@ on post-fs-data
 on boot
     # Touch firmware and GPU firmware are loaded by the kernel from /vendor/firmware
     swapon_all /vendor/etc/fstab.default
+    # drm_hwcomposer (system) sets the panel brightness through sysfs
+    chown system system /sys/class/backlight/backlight/brightness
+    chmod 0664 /sys/class/backlight/backlight/brightness
     # BRINGUP: no charger/fuel gauge driver yet, so Android does not know it
     # is on USB power and suspends the whole system at screen timeout, taking
     # adb down with it. Hold a wakelock until charger detection works.
