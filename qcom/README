@@ -5,3 +5,6 @@ Copies of linux-msm projects (BSD-3-Clause), unmodified:
 
 rmtfs runs without -P: it serves EFS from image files in /data/vendor/rmtfs
 (copies of modemst1/modemst2/fsg/fsc), never from the real partitions.
+hexagonrpc: https://github.com/linux-msm/hexagonrpc @ da7a374 (Android.bp from upstream; tests/tools/chrecd omitted)
+  local change: hexagonrpcd/rpcd_builder.c maps sensors/sns_reg_version (src/hexagonrpc commit 24bf9a5);
+  Android.bp source lists synced with meson.build (upstream Android.bp is stale).

@@ -187,3 +187,13 @@ PRODUCT_VENDOR_PROPERTIES += \
 # decoder could be created (only playback offloaded to the HAL worked).
 # Same as Cuttlefish.
 PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl
+
+# ADSP: hexagonrpcd serves the sensor PD (and root PD) the files it reads over
+# fastrpc. Without it the sensor PD's watchdog crashes the whole ADSP 40 s
+# after boot ("USER-PD DOG detects stalled initialization"), taking audio down.
+PRODUCT_PACKAGES += \
+    hexagonrpcd \
+    hexagonrpcd-adsp-rootpd.rc \
+    hexagonrpcd-adsp-sensorspd.rc
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/prebuilts/hexagonrpcd-root,$(TARGET_COPY_OUT_VENDOR)/etc/hexagonrpcd-root)
