@@ -1,8 +1,0 @@
-// Stable Bluetooth address for hci0 (see bt-set-address.cpp)
-cc_binary {
-    name: "bt-set-address.gauguin",
-    vendor: true,
-    srcs: ["bt-set-address.cpp"],
-    shared_libs: ["libbase"],
-    init_rc: ["bt-set-address.gauguin.rc"],
-}

@@ -1,9 +1,0 @@
-service vendor.bt-set-address /vendor/bin/bt-set-address.gauguin
-    class core
-    user bluetooth
-    group bluetooth
-    capabilities NET_ADMIN
-    oneshot
-
-on post-fs
-    start vendor.bt-set-address
