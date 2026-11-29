@@ -4,6 +4,9 @@ on post-fs-data
     mkdir /data/vendor/rmtfs 0770 root system
     mkdir /data/vendor/tmp 0770 root system
     mkdir /data/vendor/tmp/tqftpserv 0770 root system
+    mkdir /data/vendor/wifi 0771 wifi wifi
+    mkdir /data/vendor/wifi/wpa 0770 wifi wifi
+    mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
     start vendor.tqftpserv
 
 # File service for the modem (wlanmdsp.mbn etc. from /vendor/firmware)

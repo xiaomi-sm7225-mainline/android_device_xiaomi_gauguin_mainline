@@ -150,3 +150,12 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml
 PRODUCT_COPY_FILES += \
     $(call find-copy-subdir-files,*,$(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/modem_pr,$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/modem_pr)
+
+# Wi-Fi: AIDL HAL with the generic (fallback) legacy HAL, wpa_supplicant and
+# hostapd on nl80211. wpa_supplicant brings its own init rc and VINTF fragment.
+PRODUCT_PACKAGES += \
+    android.hardware.wifi-service \
+    wpa_supplicant \
+    wpa_supplicant.conf \
+    hostapd
+PRODUCT_VENDOR_PROPERTIES += wifi.interface=wlan0
