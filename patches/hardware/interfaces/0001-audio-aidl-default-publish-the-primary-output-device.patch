@@ -1,4 +1,4 @@
-From 10e4255400d749118b54182ad7eeed8250e16a98 Mon Sep 17 00:00:00 2001
+From 2edea395ebe23d71141cee1bc174f144c32d45de Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 30 Nov 2026 12:50:33 +0100
 Subject: [PATCH] audio: aidl: default: publish the primary output device
@@ -16,7 +16,7 @@ Change-Id: I04b1a862abe9b005da3d0537bc1c6a4180cadeb9
  1 file changed, 8 insertions(+)
 
 diff --git a/audio/aidl/default/primary/StreamPrimary.cpp b/audio/aidl/default/primary/StreamPrimary.cpp
-index ac0d3020c7..82234c65b8 100644
+index ac0d3020c7..1240c22212 100644
 --- a/audio/aidl/default/primary/StreamPrimary.cpp
 +++ b/audio/aidl/default/primary/StreamPrimary.cpp
 @@ -153,6 +153,14 @@ ndk::ScopedAStatus StreamPrimary::setConnectedDevices(const ConnectedDevices& de
@@ -28,8 +28,8 @@ index ac0d3020c7..82234c65b8 100644
 +    // publish the selected output device for it.
 +    if (!mIsInput && !devices.empty()) {
 +        const bool earpiece = devices[0].type.type == AudioDeviceType::OUT_SPEAKER_EARPIECE;
-+        android::base::SetProperty("vendor.audio.primary.out_device",
-+                                   earpiece ? "earpiece" : "speaker");
++        ::android::base::SetProperty("vendor.audio.primary.out_device",
++                                     earpiece ? "earpiece" : "speaker");
 +    }
      if (!devices.empty()) {
          auto streamDataProcessor = getContext().getStreamDataProcessor().lock();
