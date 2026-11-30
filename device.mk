@@ -211,3 +211,9 @@ PRODUCT_PACKAGES += tinymix.vendor
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.audio.tinyalsa.period_count=8 \
     ro.hardware.audio.tinyalsa.period_size_multiplier=2
+
+# BRINGUP: keep the kernel hung task detector with panic (llkd.rc otherwise
+# disables it, and its default timeout would be 720 s)
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.khungtask.enable=true \
+    ro.khungtask.timeout=120
