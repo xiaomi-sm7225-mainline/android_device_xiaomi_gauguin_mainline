@@ -16,7 +16,7 @@
 # their own path (MultiMedia2 -> RX codec DMA -> WCD9375 HPH), set up once.
 # Both microphones share MultiMedia3 (TX codec DMA, decimator 0); the HAL
 # publishes the selected one in vendor.audio.primary.in_device.
-# Codec gains as the stock mixer paths (digital 0 dB, HPH 20, ADC 6).
+# Codec gains as the stock mixer paths (digital 0 dB, HPH 20), mics higher.
 #
 # Both amplifiers run the Cirrus speaker protection firmware with the stock
 # tuning, the delta of their use case (applied by the kernel) and this
@@ -101,8 +101,10 @@ codec_setup() {
     tinymix -D 0 "TX_AIF1_CAP Mixer DEC0" 1
     tinymix -D 0 "TX DEC0 MUX" SWR_MIC
     tinymix -D 0 "TX_DEC0 Volume" 84
-    tinymix -D 0 "ADC1 Volume" 6
-    tinymix -D 0 "ADC2 Volume" 6
+    # Analog mic gain ~1.25 dB/step: 6 (stock, which adds gain in the ADSP
+    # calibration) was quiet for speech; 14 is clear and leaves headroom.
+    tinymix -D 0 "ADC1 Volume" 14
+    tinymix -D 0 "ADC2 Volume" 14
     select_input "$(getprop vendor.audio.primary.in_device)"
 }
 
