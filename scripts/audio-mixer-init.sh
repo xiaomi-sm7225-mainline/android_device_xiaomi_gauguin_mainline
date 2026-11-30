@@ -4,7 +4,9 @@
 #   audio-mixer-init.sh            watcher: apply the setup at boot and again
 #                                  whenever the card is created again (after
 #                                  an ADSP restart, which resets the mixer and
-#                                  unloads the amplifier firmware)
+#                                  unloads the amplifier firmware); if the
+#                                  card does not come back after an ADSP
+#                                  restart, rebuild the codec path (recover)
 #   audio-mixer-init.sh speaker    play on the loudspeaker (earpiece muted)
 #   audio-mixer-init.sh earpiece   play on the earpiece (speaker muted)
 #   audio-mixer-init.sh mic        record from the main (bottom) microphone
@@ -150,7 +152,56 @@ esac
 
 route_on() { tinymix -D 0 "$ROUTE" 2>/dev/null | grep -q ": On"; }
 
+# After an ADSP restart the LPASS macros keep the DSP clocks of before the
+# restart, so the SoundWire controllers and the WCD9375 cannot come back and
+# the card stays missing. Rebuild that path once the ADSP is running again:
+# unbind the VA macro (the RX/TX macros and the SoundWire controllers follow
+# through device links) and the WCD9375 (powered off, reset on probe), probe
+# them again and rebind the card. Only with the macros idle: tearing down an
+# active LPASS path has reset the SoC.
+P=/sys/bus/platform
+bound() { [ -e $P/devices/$1/driver ]; }
+rpm_idle() { [ "$(cat $P/devices/$1/power/runtime_status 2>/dev/null)" != active ]; }
+recover() {
+    local i=0
+    while ! { rpm_idle 3370000.codec && rpm_idle 3200000.codec && rpm_idle 3220000.codec; } && [ $i -lt 20 ]; do
+        sleep 0.5; i=$((i+1))
+    done
+    log -t audio-mixer-init "card missing after ADSP restart, rebuilding the codec path"
+    bound 3370000.codec && echo 3370000.codec > $P/drivers/va_macro/unbind
+    bound audio-codec && echo audio-codec > $P/drivers/wcd937x_codec/unbind
+    for d in 3370000.codec 3200000.codec 3220000.codec; do echo $d > $P/drivers_probe; done
+    i=0
+    while ! { bound 3210000.soundwire && bound 3230000.soundwire; } && [ $i -lt 20 ]; do
+        sleep 0.5; i=$((i+1))
+    done
+    echo audio-codec > $P/drivers/wcd937x_codec/bind
+    sleep 2
+    bound sound && echo sound > $P/drivers/snd-sm8250/unbind
+    echo sound > $P/drivers/snd-sm8250/bind
+    sleep 2
+    if [ -e /dev/snd/controlC0 ]; then
+        log -t audio-mixer-init "codec path rebuilt, card is back"
+    else
+        log -t audio-mixer-init "codec path rebuild failed"
+    fi
+}
+
+ADSP=/sys/class/remoteproc/remoteproc0
+seen_card=0 missing=0 attempts=0
+
 while true; do
+    if [ -e /dev/snd/controlC0 ]; then
+        seen_card=1 missing=0 attempts=0
+    elif [ $seen_card = 1 ] && [ "$(cat $ADSP/state 2>/dev/null)" = running ]; then
+        # card gone with the ADSP up again: give the normal path 5 s
+        missing=$((missing + 1))
+        if [ $missing -ge 3 ] && [ $attempts -lt 3 ]; then
+            attempts=$((attempts + 1))
+            recover
+            missing=0
+        fi
+    fi
     if [ -e /dev/snd/controlC0 ] && tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && ! route_on; then
         sleep 1
         log -t audio-mixer-init "sound card (re)appeared, applying mixer setup"
