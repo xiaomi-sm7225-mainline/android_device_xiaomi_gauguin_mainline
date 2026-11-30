@@ -151,6 +151,7 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/prebuilts/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-SPK.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-SPK.bin \
     $(DEVICE_PATH)/prebuilts/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-RCV.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-RCV.bin \
     $(DEVICE_PATH)/prebuilts/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-SPK-delta.txt:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-SPK-delta.txt \
+    $(DEVICE_PATH)/prebuilts/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-RCV-delta.txt:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-RCV-delta.txt \
     $(DEVICE_PATH)/prebuilts/etc/cs35l41_cal.conf:$(TARGET_COPY_OUT_VENDOR)/etc/cs35l41_cal.conf \
     $(DEVICE_PATH)/prebuilts/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin \
     $(DEVICE_PATH)/prebuilts/firmware/ath10k/WCN3990/hw1.0/board.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/board.bin \

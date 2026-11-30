@@ -18,6 +18,7 @@
 <module name="primary" halVersion="3.0">
     <attachedDevices>
         <item>Speaker</item>
+        <item>Earpiece</item>
         <item>Built-In Mic</item>
         <item>Telephony Tx</item>
         <item>Telephony Rx</item>
@@ -57,6 +58,10 @@
    <devicePorts>
         <devicePort tagName="Speaker" type="AUDIO_DEVICE_OUT_SPEAKER" role="sink">
         </devicePort>
+        <!-- Earpiece amplifier on the same I2S link as the speaker: the HAL
+             publishes the selected device, the vendor mixer setup switches -->
+        <devicePort tagName="Earpiece" type="AUDIO_DEVICE_OUT_EARPIECE" role="sink">
+        </devicePort>
         <devicePort tagName="Telephony Tx" type="AUDIO_DEVICE_OUT_TELEPHONY_TX" role="sink">
             <gains>
                 <gain defaultValueMB="0" maxValueMB="4000" minValueMB="-8800" mode="AUDIO_GAIN_MODE_JOINT" name="" stepValueMB="100" useForVolume="false" />
@@ -73,6 +78,8 @@
     </devicePorts>
     <routes>
         <route type="mix" sink="Speaker"
+               sources="primary output"/>
+        <route type="mix" sink="Earpiece"
                sources="primary output"/>
         <route type="mix" sink="primary input"
                sources="Built-In Mic"/>

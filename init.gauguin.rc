@@ -51,6 +51,25 @@ service vendor.audio-mixer-init /vendor/bin/audio-mixer-init.sh
 on post-fs
     start vendor.audio-mixer-init
 
+# Speaker/earpiece switch for the output device selected by the audio HAL
+service vendor.audio-route-speaker /vendor/bin/audio-mixer-init.sh speaker
+    user root
+    group audio
+    oneshot
+    disabled
+
+service vendor.audio-route-earpiece /vendor/bin/audio-mixer-init.sh earpiece
+    user root
+    group audio
+    oneshot
+    disabled
+
+on property:vendor.audio.primary.out_device=speaker
+    start vendor.audio-route-speaker
+
+on property:vendor.audio.primary.out_device=earpiece
+    start vendor.audio-route-earpiece
+
 # BRINGUP: kernel log of each boot in /data/vendor/kmsg (see the script)
 service vendor.kmsg-logger /vendor/bin/kmsg-logger.sh
     user root
