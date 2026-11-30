@@ -15,7 +15,9 @@
  * and estimates the level from the battery profile's OCV table
  * (ocv_table.h). The estimate reads high while charging (IR drop).
  *
- * Stopgap until proper SMB5/QG drivers exist.
+ * Stopgap until proper SMB5/QG drivers exist: with a kernel that has the QG
+ * fuel gauge (a power_supply of type Battery), the generic BatteryMonitor
+ * reads everything from it and this service changes nothing.
  */
 
 #include <dirent.h>
@@ -61,6 +63,22 @@ std::string FindAdcDir() {
     return {};
 }
 
+// A kernel battery power_supply (e.g. the PM7250B QG fuel gauge)
+bool HaveKernelBattery() {
+    constexpr const char* kPsyRoot = "/sys/class/power_supply";
+    std::unique_ptr<DIR, decltype(&closedir)> dir(opendir(kPsyRoot), closedir);
+    if (!dir) return false;
+    while (struct dirent* e = readdir(dir.get())) {
+        if (e->d_name[0] == '.') continue;
+        std::string type;
+        if (android::base::ReadFileToString(
+                    std::string(kPsyRoot) + "/" + e->d_name + "/type", &type) &&
+            android::base::Trim(type) == "Battery")
+            return true;
+    }
+    return false;
+}
+
 bool ReadInt(const std::string& path, int* out) {
     std::string s;
     return android::base::ReadFileToString(path, &s) &&
@@ -87,6 +105,12 @@ class HealthGauguin : public Health {
 
   protected:
     void UpdateHealthInfo(HealthInfo* info) override {
+        if (kernel_battery_ < 0) {
+            kernel_battery_ = HaveKernelBattery();
+            if (kernel_battery_) LOG(INFO) << "using the kernel battery power supply";
+        }
+        if (kernel_battery_) return;
+
         if (adc_dir_.empty()) adc_dir_ = FindAdcDir();
         if (adc_dir_.empty()) {
             LOG(WARNING) << "PM7250B ADC not found";
@@ -128,6 +152,7 @@ class HealthGauguin : public Health {
     }
 
   private:
+    int kernel_battery_ = -1;
     std::string adc_dir_;
     int avg_mv_ = 0;
     int temp_tenths_ = 250;
