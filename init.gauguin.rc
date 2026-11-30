@@ -42,11 +42,10 @@ service vendor.adsp-start /vendor/bin/adsp-start.sh
 on post-fs
     start vendor.adsp-start
 
-# Speaker routing and conservative amp gain once the sound card exists
+# Speaker routing, protection and calibration; re-applied after ADSP restarts
 service vendor.audio-mixer-init /vendor/bin/audio-mixer-init.sh
     user root
     group audio
-    oneshot
     disabled
 
 on post-fs
