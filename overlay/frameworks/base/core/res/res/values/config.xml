@@ -3,4 +3,9 @@
     <!-- Headset jack: the WCD9375 MBHC reports SW_HEADPHONE_INSERT /
          SW_MICROPHONE_INSERT on an input device (no extcon/switch class). -->
     <bool name="config_useDevInputEventForAudioJack">true</bool>
+
+    <!-- A short power key press wakes the device from the non-interactive
+         state (as the LineageOS common overlay; the AOSP default false only
+         wakes on a long press). -->
+    <bool name="config_supportLongPressPowerWhenNonInteractive">true</bool>
 </resources>
