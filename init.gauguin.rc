@@ -107,10 +107,3 @@ service vendor.kmsg-early-logger /vendor/bin/kmsg-early-logger.sh
 
 on init
     start vendor.kmsg-early-logger
-
-# BRINGUP: no system suspend for now. On resume the ADSP sensor process
-# crashes (its FastRPC calls to hexagonrpcd fail while userspace is frozen),
-# the ADSP restarts and the sound card does not come back (WCD9375 re-probe
-# fails). Hold a kernel wake lock until that is fixed; remove it then.
-on boot
-    write /sys/power/wake_lock gauguin_no_suspend
