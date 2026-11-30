@@ -1,0 +1,6 @@
+cc_binary {
+    name: "kmsglog",
+    vendor: true,
+    srcs: ["kmsglog.c"],
+    cflags: ["-Wall", "-Werror"],
+}

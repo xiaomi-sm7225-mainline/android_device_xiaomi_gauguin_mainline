@@ -214,7 +214,7 @@ PRODUCT_COPY_FILES += \
 # q6asm rounds periods to 10 ms; with AudioFlinger's 85 ms (4096 frame)
 # writes, 8 periods of 30 ms keep the start threshold (5760) above one write.
 # Needs the tinyalsa_new fix in patches/ (thresholds from refined params).
-PRODUCT_PACKAGES += tinymix.vendor
+PRODUCT_PACKAGES += tinymix.vendor kmsglog
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.audio.tinyalsa.period_count=8 \
     ro.hardware.audio.tinyalsa.period_size_multiplier=2
