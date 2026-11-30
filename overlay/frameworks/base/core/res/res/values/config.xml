@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Headset jack: the WCD9375 MBHC reports SW_HEADPHONE_INSERT /
+         SW_MICROPHONE_INSERT on an input device (no extcon/switch class). -->
+    <bool name="config_useDevInputEventForAudioJack">true</bool>
+</resources>

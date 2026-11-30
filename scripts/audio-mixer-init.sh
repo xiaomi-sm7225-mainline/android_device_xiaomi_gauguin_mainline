@@ -7,10 +7,16 @@
 #                                  unloads the amplifier firmware)
 #   audio-mixer-init.sh speaker    play on the loudspeaker (earpiece muted)
 #   audio-mixer-init.sh earpiece   play on the earpiece (speaker muted)
+#   audio-mixer-init.sh mic        record from the main (bottom) microphone
+#   audio-mixer-init.sh headset    record from the headset microphone
 #   audio-mixer-init.sh setup      apply the whole setup once (debugging)
 #
 # Both amplifiers receive the same data; the selected device is published by
-# the audio HAL in vendor.audio.primary.out_device.
+# the audio HAL in vendor.audio.primary.out_device. Wired headphones have
+# their own path (MultiMedia2 -> RX codec DMA -> WCD9375 HPH), set up once.
+# Both microphones share MultiMedia3 (TX codec DMA, decimator 0); the HAL
+# publishes the selected one in vendor.audio.primary.in_device.
+# Codec gains as the stock mixer paths (digital 0 dB, HPH 20, ADC 6).
 #
 # Both amplifiers run the Cirrus speaker protection firmware with the stock
 # tuning, the delta of their use case (applied by the kernel) and this
@@ -54,7 +60,54 @@ select_output() {
     fi
 }
 
+# $1 = mic (AMIC1, bottom) or headset (AMIC2)
+select_input() {
+    if [ "$1" = headset ]; then
+        tinymix -D 0 "ADC1 Switch" 0
+        tinymix -D 0 "ADC1_MIXER Switch" 0
+        tinymix -D 0 "ADC2 MUX" INP2
+        tinymix -D 0 "TX SMIC MUX0" ADC2
+        tinymix -D 0 "ADC2_MIXER Switch" 1
+        tinymix -D 0 "ADC2 Switch" 1
+    else
+        tinymix -D 0 "ADC2 Switch" 0
+        tinymix -D 0 "ADC2_MIXER Switch" 0
+        tinymix -D 0 "TX SMIC MUX0" ADC0
+        tinymix -D 0 "ADC1_MIXER Switch" 1
+        tinymix -D 0 "ADC1 Switch" 1
+    fi
+}
+
+codec_setup() {
+    # Headphones (class-H, as the stock default)
+    tinymix -D 0 "RX_CODEC_DMA_RX_0 Audio Mixer MultiMedia2" 1
+    tinymix -D 0 "RX_MACRO RX0 MUX" AIF1_PB
+    tinymix -D 0 "RX_MACRO RX1 MUX" AIF1_PB
+    tinymix -D 0 "RX INT0_1 MIX1 INP0" RX0
+    tinymix -D 0 "RX INT1_1 MIX1 INP0" RX1
+    tinymix -D 0 "RX INT0 DEM MUX" CLSH_DSM_OUT
+    tinymix -D 0 "RX INT1 DEM MUX" CLSH_DSM_OUT
+    tinymix -D 0 "RX_RX0 Digital Volume" 84
+    tinymix -D 0 "RX_RX1 Digital Volume" 84
+    tinymix -D 0 "HPHL Volume" 20
+    tinymix -D 0 "HPHR Volume" 20
+    tinymix -D 0 "RX HPH Mode" CLS_H_NORMAL
+    tinymix -D 0 "HPHL_RDAC Switch" 1
+    tinymix -D 0 "HPHR_RDAC Switch" 1
+    tinymix -D 0 "HPHL Switch" 1
+    tinymix -D 0 "HPHR Switch" 1
+    # Microphones
+    tinymix -D 0 "MultiMedia3 Mixer TX_CODEC_DMA_TX_3" 1
+    tinymix -D 0 "TX_AIF1_CAP Mixer DEC0" 1
+    tinymix -D 0 "TX DEC0 MUX" SWR_MIC
+    tinymix -D 0 "TX_DEC0 Volume" 84
+    tinymix -D 0 "ADC1 Volume" 6
+    tinymix -D 0 "ADC2 Volume" 6
+    select_input "$(getprop vendor.audio.primary.in_device)"
+}
+
 setup() {
+    codec_setup
     tinymix -D 0 "$ROUTE" 1
     tinymix -D 0 "RCV Digital PCM Volume" 0
     tinymix -D 0 "SPK Digital PCM Volume" 817
@@ -85,6 +138,10 @@ setup)
     ;;
 speaker|earpiece)
     tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && select_output "$1"
+    exit 0
+    ;;
+mic|headset)
+    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && select_input "$1"
     exit 0
     ;;
 esac

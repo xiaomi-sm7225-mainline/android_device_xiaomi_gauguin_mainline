@@ -70,6 +70,25 @@ on property:vendor.audio.primary.out_device=speaker
 on property:vendor.audio.primary.out_device=earpiece
     start vendor.audio-route-earpiece
 
+# Main/headset microphone switch for the input device selected by the audio HAL
+service vendor.audio-route-mic /vendor/bin/audio-mixer-init.sh mic
+    user root
+    group audio
+    oneshot
+    disabled
+
+service vendor.audio-route-headset-mic /vendor/bin/audio-mixer-init.sh headset
+    user root
+    group audio
+    oneshot
+    disabled
+
+on property:vendor.audio.primary.in_device=mic
+    start vendor.audio-route-mic
+
+on property:vendor.audio.primary.in_device=headset
+    start vendor.audio-route-headset-mic
+
 # BRINGUP: kernel log of each boot in /data/vendor/kmsg (see the script)
 service vendor.kmsg-logger /vendor/bin/kmsg-logger.sh
     user root

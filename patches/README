@@ -9,3 +9,8 @@ hardware/interfaces/0001-audio-aidl-default-publish-the-primary-output-device.pa
     The example AIDL audio HAL publishes the selected primary output device
     (speaker/earpiece) in vendor.audio.primary.out_device; init switches the
     amplifiers (audio-mixer-init.sh).
+
+hardware/interfaces/0002-audio-aidl-default-map-framework-connected-devices-t.patch
+    Wired headphones/headset and the mics are mapped to their ALSA devices
+    (ro.vendor.audio.primary.alsa.*); the selected input device is published
+    in vendor.audio.primary.in_device (main/headset mic switch).

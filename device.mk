@@ -217,7 +217,10 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += tinymix.vendor kmsglog
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.audio.tinyalsa.period_count=8 \
-    ro.hardware.audio.tinyalsa.period_size_multiplier=2
+    ro.hardware.audio.tinyalsa.period_size_multiplier=2 \
+    ro.vendor.audio.primary.alsa.headphones=0,1 \
+    ro.vendor.audio.primary.alsa.mic=0,2 \
+    ro.vendor.audio.primary.alsa.headset_mic=0,2
 
 # BRINGUP: keep the kernel hung task detector with panic (llkd.rc otherwise
 # disables it, and its default timeout would be 720 s)
