@@ -1,0 +1,66 @@
+From cc018d91f1bc7db44ee486ada06eec09bc7f9b32 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 30 Nov 2026 18:06:29 +0100
+Subject: [PATCH 3/4] audio: aidl: default: accept analog wired devices in the
+ primary module
+
+Connecting a wired headset or headphones failed: the base
+Module::populateConnectedDevicePort() refuses every device with a
+connection type. Analog wired devices of the primary module use the
+static profiles of its mix ports (case 2 in Module::connectExternalDevice),
+so there is nothing to populate: accept them.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I7cef825696c4c9ae6e7bac7fe9b7655e2cf5d55d
+---
+ audio/aidl/default/ModulePrimary.cpp               | 14 ++++++++++++++
+ .../aidl/default/include/core-impl/ModulePrimary.h |  3 +++
+ 2 files changed, 17 insertions(+)
+
+diff --git a/audio/aidl/default/ModulePrimary.cpp b/audio/aidl/default/ModulePrimary.cpp
+index 9e4e9e7575..b4ec24d5cd 100644
+--- a/audio/aidl/default/ModulePrimary.cpp
++++ b/audio/aidl/default/ModulePrimary.cpp
+@@ -40,11 +40,25 @@ using aidl::android::media::audio::common::AudioOutputFlags;
+ using aidl::android::media::audio::common::AudioPort;
+ using aidl::android::media::audio::common::AudioPortConfig;
+ using aidl::android::media::audio::common::AudioPortExt;
++using aidl::android::media::audio::common::AudioDeviceDescription;
+ using aidl::android::media::audio::common::FlushFromFrameSupport;
+ using aidl::android::media::audio::common::MicrophoneInfo;
+ 
+ namespace aidl::android::hardware::audio::core {
+ 
++ndk::ScopedAStatus ModulePrimary::populateConnectedDevicePort(AudioPort* audioPort,
++                                                               int32_t nextPortId) {
++    // Analog wired devices (headsets, headphones) are on the same ALSA card as
++    // the speaker and use the static profiles of the mix ports: nothing to
++    // query, the connection only makes them routable.
++    if (audioPort->ext.getTag() == AudioPortExt::device &&
++        audioPort->ext.get<AudioPortExt::device>().device.type.connection ==
++                AudioDeviceDescription::CONNECTION_ANALOG) {
++        return ndk::ScopedAStatus::ok();
++    }
++    return Module::populateConnectedDevicePort(audioPort, nextPortId);
++}
++
+ ndk::ScopedAStatus ModulePrimary::getTelephony(std::shared_ptr<ITelephony>* _aidl_return) {
+     if (!mTelephony) {
+         mTelephony = ndk::SharedRefBase::make<Telephony>();
+diff --git a/audio/aidl/default/include/core-impl/ModulePrimary.h b/audio/aidl/default/include/core-impl/ModulePrimary.h
+index 0d2bf67c26..0a1f93f79e 100644
+--- a/audio/aidl/default/include/core-impl/ModulePrimary.h
++++ b/audio/aidl/default/include/core-impl/ModulePrimary.h
+@@ -31,6 +31,9 @@ class ModulePrimary final : public Module {
+ 
+   protected:
+     ndk::ScopedAStatus getTelephony(std::shared_ptr<ITelephony>* _aidl_return) override;
++    ndk::ScopedAStatus populateConnectedDevicePort(
++            ::aidl::android::media::audio::common::AudioPort* audioPort,
++            int32_t nextPortId) override;
+ 
+     ndk::ScopedAStatus calculateBufferSizeFrames(
+             const ::aidl::android::media::audio::common::AudioFormatDescription& format,
+-- 
+2.53.0
+

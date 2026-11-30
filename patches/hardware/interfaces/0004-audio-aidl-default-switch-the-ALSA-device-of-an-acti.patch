@@ -1,0 +1,51 @@
+From 144bceeb2a0003377390bde7db9f5f9943e144be Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 30 Nov 2026 18:06:29 +0100
+Subject: [PATCH 4/4] audio: aidl: default: switch the ALSA device of an active
+ primary stream
+
+The ALSA device was only changed on start(), so when the connected
+device changed during playback (headphones unplugged), the stream kept
+writing to the old device until the next standby: silence on the
+speaker. Reopen on the new device at the next transfer.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I99e80aeba52f8d63e25aa6e7949ce07bc295dd79
+---
+ audio/aidl/default/primary/StreamPrimary.cpp | 20 ++++++++++++++++++++
+ 1 file changed, 20 insertions(+)
+
+diff --git a/audio/aidl/default/primary/StreamPrimary.cpp b/audio/aidl/default/primary/StreamPrimary.cpp
+index ef71c54712..8b026e75d4 100644
+--- a/audio/aidl/default/primary/StreamPrimary.cpp
++++ b/audio/aidl/default/primary/StreamPrimary.cpp
+@@ -97,6 +97,26 @@ StreamPrimary::StreamPrimary(StreamContext* context, const Metadata& metadata)
+     if (isStubStreamOnWorker()) {
+         return mStubDriver.transfer(buffer, frameCount, actualFrameCount, latencyMs);
+     }
++    // The connected device changed while the stream is active (e.g. headphones
++    // unplugged during playback): move to the new ALSA device, otherwise the
++    // data keeps going to the old one until the next standby.
++    bool switchAlsaDevice = false;
++    {
++        std::lock_guard l(mLock);
++        if (mAlsaDeviceId != mCurrAlsaDeviceId && mAlsaDeviceId != kStubDeviceId) {
++            mCurrAlsaDeviceId = mAlsaDeviceId;
++            switchAlsaDevice = true;
++        }
++    }
++    if (switchAlsaDevice) {
++        LOG(DEBUG) << __func__ << ": switching to ALSA card " << mCurrAlsaDeviceId.first
++                   << " device " << mCurrAlsaDeviceId.second;
++        StreamAlsaMonoPipe::shutdown();
++        RETURN_STATUS_IF_ERROR(StreamAlsaMonoPipe::start());
++        mStartTimeNs = ::android::uptimeNanos();
++        mFramesSinceStart = 0;
++        mSkipNextTransfer = false;
++    }
+     // This is a workaround for the emulator implementation which has a host-side buffer
+     // and is not being able to achieve real-time behavior similar to ADSPs (b/302587331).
+     if (!mSkipNextTransfer) {
+-- 
+2.53.0
+

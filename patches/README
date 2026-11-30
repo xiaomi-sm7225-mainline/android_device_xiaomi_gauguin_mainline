@@ -14,3 +14,9 @@ hardware/interfaces/0002-audio-aidl-default-map-framework-connected-devices-t.pa
     Wired headphones/headset and the mics are mapped to their ALSA devices
     (ro.vendor.audio.primary.alsa.*); the selected input device is published
     in vendor.audio.primary.in_device (main/headset mic switch).
+
+hardware/interfaces/0003-audio-aidl-default-accept-analog-wired-devices-in-th.patch
+    Without it connecting wired headphones/headset fails (-38).
+hardware/interfaces/0004-audio-aidl-default-switch-the-ALSA-device-of-an-acti.patch
+    Without it unplugging headphones during playback leaves the speaker
+    silent until the next standby.
