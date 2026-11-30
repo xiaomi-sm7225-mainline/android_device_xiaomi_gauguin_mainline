@@ -200,7 +200,8 @@ PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/scripts/adsp-start.sh:$(TARGET_COPY_OUT_VENDOR)/bin/adsp-start.sh \
     $(DEVICE_PATH)/scripts/audio-mixer-init.sh:$(TARGET_COPY_OUT_VENDOR)/bin/audio-mixer-init.sh \
-    $(DEVICE_PATH)/scripts/kmsg-logger.sh:$(TARGET_COPY_OUT_VENDOR)/bin/kmsg-logger.sh
+    $(DEVICE_PATH)/scripts/kmsg-logger.sh:$(TARGET_COPY_OUT_VENDOR)/bin/kmsg-logger.sh \
+    $(DEVICE_PATH)/scripts/kmsg-early-logger.sh:$(TARGET_COPY_OUT_VENDOR)/bin/kmsg-early-logger.sh
 PRODUCT_PACKAGES += \
     hexagonrpcd \
     hexagonrpcd-adsp-rootpd.rc \

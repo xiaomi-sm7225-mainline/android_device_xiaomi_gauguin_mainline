@@ -59,3 +59,13 @@ service vendor.kmsg-logger /vendor/bin/kmsg-logger.sh
 
 on post-fs-data
     start vendor.kmsg-logger
+
+# BRINGUP: first 60 s of each boot's kernel log in /metadata/kmsg (see script)
+service vendor.kmsg-early-logger /vendor/bin/kmsg-early-logger.sh
+    user root
+    group root
+    oneshot
+    disabled
+
+on init
+    start vendor.kmsg-early-logger
