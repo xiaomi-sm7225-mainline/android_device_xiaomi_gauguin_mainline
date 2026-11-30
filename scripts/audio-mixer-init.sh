@@ -152,12 +152,13 @@ esac
 
 route_on() { tinymix -D 0 "$ROUTE" 2>/dev/null | grep -q ": On"; }
 
-# After an ADSP restart the LPASS macros keep the DSP clocks of before the
-# restart, so the SoundWire controllers and the WCD9375 cannot come back and
-# the card stays missing. Rebuild that path once the ADSP is running again:
-# unbind the VA macro (the RX/TX macros and the SoundWire controllers follow
-# through device links) and the WCD9375 (powered off, reset on probe), probe
-# them again and rebind the card. Only with the macros idle: tearing down an
+# After an ADSP restart the LPASS macros and the LPI pin controller keep the
+# DSP clocks of before the restart, so the SoundWire controllers and the
+# WCD9375 cannot come back and the card stays missing. Rebuild that path once
+# the ADSP is running again: unbind the VA macro (the RX/TX macros and the
+# SoundWire controllers follow through device links), the WCD9375 (powered
+# off, reset on probe) and the LPI pin controller, probe them again (the pin
+# controller first) and rebind the card. Only with the macros idle: tearing down an
 # active LPASS path has reset the SoC.
 P=/sys/bus/platform
 bound() { [ -e $P/devices/$1/driver ]; }
@@ -170,7 +171,8 @@ recover() {
     log -t audio-mixer-init "card missing after ADSP restart, rebuilding the codec path"
     bound 3370000.codec && echo 3370000.codec > $P/drivers/va_macro/unbind
     bound audio-codec && echo audio-codec > $P/drivers/wcd937x_codec/unbind
-    for d in 3370000.codec 3200000.codec 3220000.codec; do echo $d > $P/drivers_probe; done
+    bound 33c0000.pinctrl && echo 33c0000.pinctrl > $P/drivers/qcom-sm6350-lpass-lpi-pinctrl/unbind
+    for d in 33c0000.pinctrl 3370000.codec 3200000.codec 3220000.codec; do echo $d > $P/drivers_probe; done
     i=0
     while ! { bound 3210000.soundwire && bound 3230000.soundwire; } && [ $i -lt 20 ]; do
         sleep 0.5; i=$((i+1))
