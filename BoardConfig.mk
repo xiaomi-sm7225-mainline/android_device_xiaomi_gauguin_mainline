@@ -53,7 +53,7 @@ BOARD_KERNEL_CMDLINE := \
     androidboot.audio.tinyalsa.simulate_input=true \
     console=tty0 loglevel=6 printk.devkmsg=on \
     clk_ignore_unused pd_ignore_unused regulator_ignore_unused \
-    panic=0
+    panic=5
 
 # Partitions (Lineage tree)
 # A-only device (no _a/_b partitions). build/make/core/board_config.mk

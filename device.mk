@@ -194,7 +194,8 @@ PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl
 # after boot ("USER-PD DOG detects stalled initialization"), taking audio down.
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/scripts/adsp-start.sh:$(TARGET_COPY_OUT_VENDOR)/bin/adsp-start.sh \
-    $(DEVICE_PATH)/scripts/audio-mixer-init.sh:$(TARGET_COPY_OUT_VENDOR)/bin/audio-mixer-init.sh
+    $(DEVICE_PATH)/scripts/audio-mixer-init.sh:$(TARGET_COPY_OUT_VENDOR)/bin/audio-mixer-init.sh \
+    $(DEVICE_PATH)/scripts/kmsg-logger.sh:$(TARGET_COPY_OUT_VENDOR)/bin/kmsg-logger.sh
 PRODUCT_PACKAGES += \
     hexagonrpcd \
     hexagonrpcd-adsp-rootpd.rc \

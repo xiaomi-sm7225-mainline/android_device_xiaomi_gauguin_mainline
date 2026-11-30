@@ -51,3 +51,12 @@ service vendor.audio-mixer-init /vendor/bin/audio-mixer-init.sh
 
 on post-fs
     start vendor.audio-mixer-init
+
+# BRINGUP: kernel log of each boot in /data/vendor/kmsg (see the script)
+service vendor.kmsg-logger /vendor/bin/kmsg-logger.sh
+    user root
+    group root
+    disabled
+
+on post-fs-data
+    start vendor.kmsg-logger
