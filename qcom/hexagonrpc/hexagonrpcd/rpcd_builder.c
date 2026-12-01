@@ -19,9 +19,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "hexagonfs.h"
 
@@ -110,7 +117,123 @@ static struct hexagonfs_dirent *hfs_map_or_empty(const char *name, const char *p
  *
  * TODO: Make this free()-able with reference counts
  */
-struct hexagonfs_dirent *construct_root_dir(const char *prefix, const char *dsp)
+static int copy_file(const char *src, const char *dst)
+{
+	char buf[4096];
+	ssize_t n;
+	int in, out;
+	int ret = 0;
+
+	in = open(src, O_RDONLY);
+	if (in < 0)
+		return -errno;
+
+	out = open(dst, O_WRONLY | O_CREAT | O_EXCL, 0660);
+	if (out < 0) {
+		ret = -errno;
+		goto close_in;
+	}
+
+	while ((n = read(in, buf, sizeof(buf))) > 0) {
+		if (write(out, buf, n) != n) {
+			ret = -EIO;
+			break;
+		}
+	}
+	if (n < 0)
+		ret = -errno;
+
+	close(out);
+close_in:
+	close(in);
+
+	return ret;
+}
+
+static void remove_dir_files(const char *dir)
+{
+	struct dirent *ent;
+	char path[PATH_MAX];
+	DIR *d;
+
+	d = opendir(dir);
+	if (d == NULL)
+		return;
+
+	while ((ent = readdir(d)) != NULL) {
+		if (ent->d_name[0] == '.')
+			continue;
+		snprintf(path, sizeof(path), "%s/%s", dir, ent->d_name);
+		unlink(path);
+	}
+
+	closedir(d);
+	rmdir(dir);
+}
+
+/*
+ * The sensors registry writes its state back (temp.json, renamed into the
+ * registry directory). Serve it from a writable directory, filled once from
+ * the read-only copy: <registry_dir>/registry and <registry_dir>/sns_reg_version.
+ */
+static int seed_registry(const char *registry_dir, const char *src_reg,
+			 const char *src_version)
+{
+	char dst_reg[PATH_MAX], tmp[PATH_MAX], path[PATH_MAX], src[PATH_MAX];
+	struct dirent *ent;
+	struct stat st;
+	DIR *d;
+	int ret;
+
+	if (mkdir(registry_dir, 0770) && errno != EEXIST)
+		return -errno;
+
+	snprintf(path, sizeof(path), "%s/sns_reg_version", registry_dir);
+	if (src_version != NULL && access(path, F_OK) && !access(src_version, R_OK))
+		copy_file(src_version, path);
+
+	snprintf(dst_reg, sizeof(dst_reg), "%s/registry", registry_dir);
+	if (!stat(dst_reg, &st))
+		return 0;
+
+	snprintf(tmp, sizeof(tmp), "%s/registry.tmp.%d", registry_dir, getpid());
+	if (mkdir(tmp, 0770))
+		return -errno;
+
+	d = opendir(src_reg);
+	if (d == NULL) {
+		ret = -errno;
+		goto err;
+	}
+
+	while ((ent = readdir(d)) != NULL) {
+		if (ent->d_name[0] == '.')
+			continue;
+		snprintf(src, sizeof(src), "%s/%s", src_reg, ent->d_name);
+		if (stat(src, &st) || !S_ISREG(st.st_mode))
+			continue;
+		snprintf(path, sizeof(path), "%s/%s", tmp, ent->d_name);
+		ret = copy_file(src, path);
+		if (ret) {
+			closedir(d);
+			goto err;
+		}
+	}
+	closedir(d);
+
+	// Another instance may have finished first, keep its copy
+	if (rename(tmp, dst_reg))
+		remove_dir_files(tmp);
+
+	return 0;
+
+err:
+	remove_dir_files(tmp);
+	return ret;
+}
+
+struct hexagonfs_dirent *construct_root_dir(const char *prefix, const char *dsp,
+					    const char *registry_dir)
 {
 	char *acdbdata, *dsp_libs, *sns_cfg, *sns_reg, *sns_reg_config, *sns_reg_version, *socinfo;
 	size_t n_prefix;
@@ -167,15 +290,30 @@ struct hexagonfs_dirent *construct_root_dir(const char *prefix, const char *dsp)
 	 * Some platforms need this in / and some need it in /mnt/vendor. Form
 	 * a hard link between both locations.
 	 */
-	persist_dir = hfs_mkdir("persist", 1,
-				hfs_mkdir("sensors", 1,
-					hfs_mkdir("registry", 2,
-						hfs_map("registry", sns_reg),
-						hfs_map_or_empty("sns_reg_version",
-								 sns_reg_version)
+	if (registry_dir != NULL &&
+	    seed_registry(registry_dir, sns_reg, sns_reg_version)) {
+		fprintf(stderr, "Could not set up %s, registry is read-only\n",
+			registry_dir);
+		registry_dir = NULL;
+	}
+
+	if (registry_dir != NULL) {
+		persist_dir = hfs_mkdir("persist", 1,
+					hfs_mkdir("sensors", 1,
+						hfs_map("registry", registry_dir)
 					)
-				)
-		      );
+			      );
+	} else {
+		persist_dir = hfs_mkdir("persist", 1,
+					hfs_mkdir("sensors", 1,
+						hfs_mkdir("registry", 2,
+							hfs_map("registry", sns_reg),
+							hfs_map_or_empty("sns_reg_version",
+									 sns_reg_version)
+						)
+					)
+			      );
+	}
 
 	/*
 	 * Some platforms need vendor in / and some need it in /system. Form

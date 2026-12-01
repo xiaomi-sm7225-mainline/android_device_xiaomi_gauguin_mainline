@@ -25,6 +25,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "interface/adsp_listener.h"
 #include "iobuffer.h"
@@ -425,8 +427,10 @@ static int return_for_next_invoke(int fd,
 				  struct fastrpc_io_buffer **decoded)
 {
 	struct fastrpc_decoder_context *ctx;
-	char inbufs[256];
+	char inbufs_small[256];
+	char *inbufs = inbufs_small;
 	char *outbufs = NULL;
+	uint32_t len_req;
 	uint32_t inbufs_len;
 	uint32_t outbufs_len;
 	int ret;
@@ -457,33 +461,53 @@ static int return_for_next_invoke(int fd,
 		goto err_free_outbufs;
 	}
 
-	if (inbufs_len > 256) {
-		fprintf(stderr, "Large (>256B) input buffers aren't implemented\n");
-		ret = -1;
-		goto err_free_outbufs;
+	// Fetch the rest of large inputs, e.g. file writes
+	if (inbufs_len > sizeof(inbufs_small)) {
+		inbufs = malloc(inbufs_len);
+		if (inbufs == NULL) {
+			perror("Could not allocate input buffer");
+			ret = -1;
+			goto err_free_outbufs;
+		}
+
+		memcpy(inbufs, inbufs_small, sizeof(inbufs_small));
+
+		ret = adsp_listener_get_in_bufs2(fd, *rctx, sizeof(inbufs_small),
+						 &len_req,
+						 inbufs_len - sizeof(inbufs_small),
+						 &inbufs[sizeof(inbufs_small)]);
+		if (ret || len_req != inbufs_len) {
+			fprintf(stderr, "Could not fetch large input buffer: %d (%u/%u)\n",
+					ret, len_req, inbufs_len);
+			ret = -1;
+			goto err_free_inbufs;
+		}
 	}
 
 	ctx = inbuf_decode_start(*sc);
 	if (!ctx) {
 		perror("Could not start decoding");
 		ret = -1;
-		goto err_free_outbufs;
+		goto err_free_inbufs;
 	}
 
 	ret = inbuf_decode(ctx, inbufs_len, inbufs);
 	if (ret) {
 		perror("Could not decode");
-		goto err_free_outbufs;
+		goto err_free_inbufs;
 	}
 
 	if (!inbuf_decode_is_complete(ctx)) {
 		fprintf(stderr, "Expected more input buffers\n");
 		ret = -1;
-		goto err_free_outbufs;
+		goto err_free_inbufs;
 	}
 
 	*decoded = inbuf_decode_finish(ctx);
 
+err_free_inbufs:
+	if (inbufs != inbufs_small)
+		free(inbufs);
 err_free_outbufs:
 	free(outbufs);
 	return ret;

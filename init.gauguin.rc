@@ -15,6 +15,8 @@ on late-fs
 
 on post-fs-data
     mkdir /data/vendor 0771 root root encryption=Require
+    # Writable sensors registry, served by hexagonrpcd -w (seeded from vendor)
+    mkdir /data/vendor/sensors 0770 system system
 
 on boot
     # Touch firmware and GPU firmware are loaded by the kernel from /vendor/firmware

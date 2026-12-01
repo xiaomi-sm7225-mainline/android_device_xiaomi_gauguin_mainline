@@ -277,3 +277,50 @@ int hexagonfs_fstat(struct hexagonfs_fd **fds, int fileno, struct stat *stats)
 
 	return fd->ops->stat(fd, stats);
 }
+
+ssize_t hexagonfs_write(struct hexagonfs_fd **fds, int fileno, size_t size, const void *ptr)
+{
+	struct hexagonfs_fd *fd;
+
+	if (fileno < 0 || fileno >= HEXAGONFS_MAX_FD)
+		return -EBADF;
+
+	fd = fds[fileno];
+	if (fd == NULL)
+		return -EBADF;
+
+	if (fd->ops->write == NULL)
+		return -EBADF;
+
+	return fd->ops->write(fd, size, ptr);
+}
+
+/*
+ * Give a file descriptor number to a file that was opened on the host, for
+ * the few writable locations. The descriptor takes ownership of host_fd.
+ */
+int hexagonfs_open_host_fd(struct hexagonfs_fd **fds, int host_fd)
+{
+	struct hexagonfs_fd *fd;
+	int ret;
+
+	fd = malloc(sizeof(struct hexagonfs_fd));
+	if (fd == NULL)
+		return -ENOMEM;
+
+	fd->is_assigned = false;
+	fd->up = NULL;
+	fd->ops = &hexagonfs_mapped_ops;
+
+	ret = hexagonfs_mapped_from_host_fd(host_fd, &fd->data);
+	if (ret) {
+		free(fd);
+		return ret;
+	}
+
+	ret = allocate_file_number(fds, fd);
+	if (ret < 0)
+		destroy_file_descriptor(fd);
+
+	return ret;
+}
