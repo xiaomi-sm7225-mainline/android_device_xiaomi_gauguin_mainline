@@ -91,6 +91,7 @@ PRODUCT_PACKAGES += \
     android.hardware.usb-service.example \
     android.hardware.power-service.example \
     android.hardware.thermal-service.pixel \
+    GauguinWifiOverlay \
     com.android.hardware.keymint.rust_nonsecure \
     com.android.hardware.gatekeeper.nonsecure
 

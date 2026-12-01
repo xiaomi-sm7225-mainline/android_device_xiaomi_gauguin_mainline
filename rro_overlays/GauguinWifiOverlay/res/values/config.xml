@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        ath10k changes the station MAC while the interface is down, which is
+        what the Wi-Fi HAL does (wifi_iface_util). Without this the factory
+        address from the DT is used on every network.
+    -->
+    <bool name="config_wifi_connected_mac_randomization_supported">true</bool>
+</resources>
