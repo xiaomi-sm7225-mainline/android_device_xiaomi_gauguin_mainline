@@ -12,6 +12,13 @@ PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 $(call inherit-product, $(SRC_TARGET_DIR)/product/emulated_storage.mk)
 
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/graphics $(DEVICE_PATH)/qcom
+# Thermal HAL: generic, sensors configured by thermal zone name (thermal/)
+PRODUCT_SOONG_NAMESPACES += \
+    hardware/google/pixel/thermal \
+    hardware/google/pixel/pixelstats \
+    hardware/google/interfaces
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/thermal/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
 
 # Resource overlays
 DEVICE_PACKAGE_OVERLAYS += $(DEVICE_PATH)/overlay
@@ -83,6 +90,7 @@ PRODUCT_PACKAGES += \
     android.hardware.health-service.gauguin \
     android.hardware.usb-service.example \
     android.hardware.power-service.example \
+    android.hardware.thermal-service.pixel \
     com.android.hardware.keymint.rust_nonsecure \
     com.android.hardware.gatekeeper.nonsecure
 
@@ -202,7 +210,8 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/scripts/adsp-start.sh:$(TARGET_COPY_OUT_VENDOR)/bin/adsp-start.sh \
     $(DEVICE_PATH)/scripts/audio-mixer-init.sh:$(TARGET_COPY_OUT_VENDOR)/bin/audio-mixer-init.sh \
     $(DEVICE_PATH)/scripts/kmsg-logger.sh:$(TARGET_COPY_OUT_VENDOR)/bin/kmsg-logger.sh \
-    $(DEVICE_PATH)/scripts/kmsg-early-logger.sh:$(TARGET_COPY_OUT_VENDOR)/bin/kmsg-early-logger.sh
+    $(DEVICE_PATH)/scripts/kmsg-early-logger.sh:$(TARGET_COPY_OUT_VENDOR)/bin/kmsg-early-logger.sh \
+    $(DEVICE_PATH)/scripts/thermal-init.sh:$(TARGET_COPY_OUT_VENDOR)/bin/thermal-init.sh
 PRODUCT_PACKAGES += \
     hexagonrpcd \
     hexagonrpcd-adsp-rootpd.rc \

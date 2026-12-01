@@ -12,3 +12,4 @@
 # gralloc0 module: Mesa's u_gralloc "cros" backend reads buffer info (modifier) through it
 /vendor/lib(64)?/hw/gralloc\.minigbm\.so                                 u:object_r:same_process_hal_file:s0
 /vendor/bin/hw/android\.hardware\.health-service\.gauguin                   u:object_r:hal_health_default_exec:s0
+/vendor/bin/hw/android\.hardware\.thermal-service\.pixel        u:object_r:hal_thermal_default_exec:s0
