@@ -95,7 +95,8 @@
             ],
             "Monitor": true,
             "PollingDelay": 300000,
-            "PassiveDelay": 7000
+            "PassiveDelay": 7000,
+            "TripPointIgnorable": true
         }
     ],
     "CoolingDevices": []
