@@ -13,4 +13,11 @@ for z in /sys/class/thermal/thermal_zone*; do
         chown system:system "$z/trip_point_0_temp" ;;
     esac
 done
+# Cooling devices the HAL throttles (skin): big-core cpufreq
+for c in /sys/class/thermal/cooling_device*; do
+    case "$(cat "$c/type")" in
+    cpufreq-cpu6)
+        chown system:system "$c/cur_state" ;;
+    esac
+done
 setprop vendor.thermal.link_ready 1

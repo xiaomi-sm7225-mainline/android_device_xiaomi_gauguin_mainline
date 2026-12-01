@@ -1,5 +1,5 @@
 {
-    "Comment": "gauguin (SM7225), mainline thermal zones. Kernel trips protect the SoC; this HAL reports temperatures and skin/battery status to Android. VIRTUAL-SKIN is Xiaomi's skin sensor (stock thermal-chg-only.conf: battery 3, quiet 7, msm_skin 4, conn 3, weights normalised) with its throttle steps 41/43/45/47/51 C (clear 2 C lower).",
+    "Comment": "gauguin (SM7225), mainline thermal zones. Kernel trips protect the SoC; this HAL reports temperatures and skin/battery status to Android. VIRTUAL-SKIN is Xiaomi's skin sensor (stock thermal-chg-only.conf: battery 3, quiet 7, msm_skin 4, conn 3, weights normalised) with its throttle steps 41/43/45/47/51 C (clear 2 C lower). Big cores (cpufreq-cpu6, cpu6+7) are capped like stock SS-CPU6/7, at the nearest mainline OPP at or below the stock targets: 1.90/1.56/1.04/0.79/0.30 GHz.",
     "Sensors": [
         {
             "Name": "cpuss0-thermal",
@@ -150,8 +150,27 @@
             "Multiplier": 0.001,
             "Monitor": true,
             "PollingDelay": 60000,
-            "PassiveDelay": 7000
+            "PassiveDelay": 7000,
+            "BindedCdevInfo": [
+                {
+                    "CdevRequest": "cpufreq-cpu6",
+                    "LimitInfo": [
+                        0,
+                        3,
+                        5,
+                        8,
+                        10,
+                        11,
+                        11
+                    ]
+                }
+            ]
         }
     ],
-    "CoolingDevices": []
+    "CoolingDevices": [
+        {
+            "Name": "cpufreq-cpu6",
+            "Type": "CPU"
+        }
+    ]
 }
