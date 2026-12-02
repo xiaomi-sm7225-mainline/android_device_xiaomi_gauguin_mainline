@@ -15,3 +15,4 @@ vendor                        /vendor       erofs  ro                           
 /dev/block/by-name/userdata   /data         f2fs   noatime,nosuid,nodev,discard,reserve_root=32768 latemount,wait,check,formattable,fileencryption=aes-256-xts:aes-256-cts:v2,quota
 /dev/block/by-name/misc       /misc         emmc   defaults                                        defaults
 /dev/block/zram0              none          swap   defaults                                        zramsize=50%
+/devices/platform/soc@0/a6f8800.usb/a600000.usb/xhci-hcd.*.auto* auto auto defaults voldmanaged=usbotg:auto

@@ -135,6 +135,11 @@ $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 # first missing node and falls back to a headless 1024x768 display.
 PRODUCT_VENDOR_PROPERTIES += vendor.hwc.drm.device=/dev/dri/card1
 
+# USB OTG host: vold mounts USB drives (fstab voldmanaged=usbotg), apps may
+# use USB host devices (as in the official build)
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml
+
 # Refresh rate: the panel offers 120/90/60 Hz with the same pixel clock, and
 # the kernel switches between them without a modeset, so SurfaceFlinger can
 # pick the rate by content. Timers as in the official 4.19 build.
