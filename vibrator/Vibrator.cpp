@@ -1,10 +1,10 @@
 /*
- * Vibrator HAL for the PM7250B LDO vibrator (pm8xxx-vibrator input device).
+ * Vibrator HAL for the AW8624 LRA haptics driver (mainline aw8624 input
+ * device, FF_RUMBLE in closed-loop CONT mode).
  *
- * Behaves like the QTI HAL of the 4.19 build on this LDO vibrator: on/off
- * with a completion callback, no amplitude control and no effects (the
- * framework falls back to its own waveforms), on time clamped to 50..15000 ms
- * (QPNP_VIB_MIN/MAX_PLAY_MS of the downstream leds-qpnp-vibrator-ldo driver).
+ * On/off with a completion callback, no amplitude control and no effects yet
+ * (the framework falls back to its own waveforms). On time is capped at
+ * 15000 ms.
  */
 
 #define LOG_TAG "vibrator.gauguin"
@@ -25,15 +25,11 @@
 
 namespace aidl::android::hardware::vibrator {
 
-static constexpr char kDeviceName[] = "pm8xxx_vib_ffmemless";
-static constexpr int32_t kMinPlayMs = 50;
+static constexpr char kDeviceName[] = "aw8624_haptics";
+static constexpr int32_t kMinPlayMs = 1;
 static constexpr int32_t kMaxPlayMs = 15000;
-/*
- * pm8xxx-vibrator maps the magnitude to 1504 + 2048 * (magnitude >> 8) / 255 mV.
- * Downstream drives the motor at 3.0 V (qcom,vib-ldo-volt-uv = <3000000>), so
- * use 186 << 8, i.e. 2997 mV, instead of the driver's 3544 mV maximum.
- */
-static constexpr uint16_t kMagnitude = 186 << 8;
+/* The AW8624 driver uses a fixed drive level; any non-zero magnitude starts it. */
+static constexpr uint16_t kMagnitude = 0xffff;
 
 static bool testBit(int bit, const uint8_t* array) {
     return array[bit / 8] & (1 << (bit % 8));

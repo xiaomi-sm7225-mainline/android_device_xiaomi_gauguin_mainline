@@ -1,5 +1,5 @@
 /*
- * Vibrator HAL for the PM7250B LDO vibrator (pm8xxx-vibrator input device).
+ * Vibrator HAL for the AW8624 LRA haptics driver (aw8624 input device).
  */
 
 #pragma once

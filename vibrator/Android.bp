@@ -1,6 +1,6 @@
 //
-// Vibrator HAL for the PM7250B LDO vibrator on a mainline kernel
-// (pm8xxx-vibrator, FF_RUMBLE input device).
+// Vibrator HAL for the AW8624 LRA haptics driver on a mainline kernel
+// (aw8624, FF_RUMBLE input device).
 //
 
 cc_binary {
