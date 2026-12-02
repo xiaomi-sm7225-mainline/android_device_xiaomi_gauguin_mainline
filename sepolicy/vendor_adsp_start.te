@@ -8,3 +8,5 @@ allow vendor_adsp_start vendor_shell_exec:file rx_file_perms;
 allow vendor_adsp_start sysfs_remoteproc:dir r_dir_perms;
 allow vendor_adsp_start sysfs_remoteproc:file rw_file_perms;
 allow vendor_adsp_start sysfs:dir r_dir_perms;
+# Enable wakeups from the ADSP QRTR channel (wake-up sensors)
+allow vendor_adsp_start sysfs_qrtr_wakeup:file { getattr w_file_perms };

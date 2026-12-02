@@ -26,3 +26,5 @@ type latency_device, dev_type;
 type sysfs_touch_wakeup, fs_type, sysfs_type;
 # Charger charge_behaviour (Lineage charging control)
 type sysfs_charge_behaviour, fs_type, sysfs_type;
+# ADSP QRTR channel wakeup switch (adsp-start.sh enables it)
+type sysfs_qrtr_wakeup, fs_type, sysfs_type;
