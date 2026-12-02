@@ -1,0 +1,4 @@
+# Mesa (vendor.mesa.*) and minigbm (vendor.minigbm.debug) look up optional
+# debug properties in every graphics client. None are set on this device;
+# the failed lookups are expected.
+dontaudit domain vendor_gfx_debug_prop:file read;

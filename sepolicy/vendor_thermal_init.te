@@ -1,0 +1,13 @@
+# thermal-init.sh: hands the HAL-managed thermal zones and cooling devices to system
+type vendor_thermal_init, domain;
+type vendor_thermal_init_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_thermal_init)
+
+allow vendor_thermal_init vendor_toolbox_exec:file rx_file_perms;
+allow vendor_thermal_init vendor_shell_exec:file rx_file_perms;
+allow vendor_thermal_init self:capability { chown fowner };
+allow vendor_thermal_init sysfs_thermal:dir r_dir_perms;
+allow vendor_thermal_init sysfs_thermal:file { rw_file_perms setattr };
+allow vendor_thermal_init sysfs_thermal:lnk_file r_file_perms;
+set_prop(vendor_thermal_init, vendor_thermal_prop)
+allow vendor_thermal_init sysfs:dir r_dir_perms;

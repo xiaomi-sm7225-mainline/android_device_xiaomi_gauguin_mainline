@@ -1,0 +1,16 @@
+# BRINGUP kernel log keeper (/data/vendor/kmsg, /metadata/kmsg)
+type vendor_kmsglog, domain;
+type vendor_kmsglog_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_kmsglog)
+
+allow vendor_kmsglog vendor_toolbox_exec:file rx_file_perms;
+allow vendor_kmsglog vendor_shell_exec:file rx_file_perms;
+allow vendor_kmsglog vendor_kmsglog_exec:file rx_file_perms;
+allow vendor_kmsglog kmsg_device:chr_file r_file_perms;
+allow vendor_kmsglog self:capability2 syslog;
+allow vendor_kmsglog kernel:system syslog_read;
+allow vendor_kmsglog kmsglog_data_file:dir create_dir_perms;
+allow vendor_kmsglog kmsglog_data_file:file create_file_perms;
+allow vendor_kmsglog metadata_file:dir search;
+allow vendor_kmsglog kmsglog_metadata_file:dir create_dir_perms;
+allow vendor_kmsglog kmsglog_metadata_file:file create_file_perms;

@@ -109,6 +109,8 @@ service vendor.kmsg-early-logger /vendor/bin/kmsg-early-logger.sh
     disabled
 
 on init
+    mkdir /metadata/kmsg 0700 root root
+    restorecon_recursive /metadata/kmsg
     start vendor.kmsg-early-logger
 
 # user_space governor for the HAL-monitored zones, then start the thermal HAL

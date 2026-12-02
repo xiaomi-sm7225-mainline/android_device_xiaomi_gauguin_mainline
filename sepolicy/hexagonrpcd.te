@@ -1,0 +1,15 @@
+# FastRPC server for the ADSP (sensors registry, ACDB)
+type hexagonrpcd, domain;
+type hexagonrpcd_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(hexagonrpcd)
+
+allow hexagonrpcd fastrpc_device:chr_file rw_file_perms;
+allow hexagonrpcd hexagonrpcd_vendor_file:dir r_dir_perms;
+allow hexagonrpcd hexagonrpcd_vendor_file:file r_file_perms;
+allow hexagonrpcd hexagonrpcd_vendor_file:lnk_file r_file_perms;
+allow hexagonrpcd hexagonrpcd_data_file:dir create_dir_perms;
+allow hexagonrpcd hexagonrpcd_data_file:file create_file_perms;
+allow hexagonrpcd sysfs_socinfo:dir r_dir_perms;
+allow hexagonrpcd sysfs_socinfo:file r_file_perms;
+allow hexagonrpcd kmsg_debug_device:chr_file { getattr ioctl write };
+allow hexagonrpcd sysfs_dt_compatible:file r_file_perms;

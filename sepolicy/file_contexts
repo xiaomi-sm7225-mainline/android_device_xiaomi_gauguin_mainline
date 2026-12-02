@@ -13,3 +13,39 @@
 /vendor/lib(64)?/hw/gralloc\.minigbm\.so                                 u:object_r:same_process_hal_file:s0
 /vendor/bin/hw/android\.hardware\.health-service\.gauguin                   u:object_r:hal_health_default_exec:s0
 /vendor/bin/hw/android\.hardware\.thermal-service\.pixel        u:object_r:hal_thermal_default_exec:s0
+
+# Devices
+/dev/dri                                 u:object_r:dri_device:s0
+/dev/dri/card[0-9]+                      u:object_r:graphics_device:s0
+/dev/dri/renderD[0-9]+                   u:object_r:gpu_device:s0
+/dev/fastrpc-(adsp|sdsp|cdsp)            u:object_r:fastrpc_device:s0
+/dev/qcom_rmtfs_mem1                     u:object_r:rmtfs_device:s0
+/dev/rfkill                              u:object_r:rfkill_device:s0
+/dev/block/zram0                         u:object_r:swap_block_device:s0
+/dev/block/platform/soc@0/1d84000\.ufshc/by-name/metadata   u:object_r:metadata_block_device:s0
+/dev/block/platform/soc@0/1d84000\.ufshc/by-name/misc       u:object_r:misc_block_device:s0
+/dev/block/platform/soc@0/1d84000\.ufshc/by-name/super      u:object_r:super_block_device:s0
+/dev/block/platform/soc@0/1d84000\.ufshc/by-name/userdata   u:object_r:userdata_block_device:s0
+
+# Vendor binaries
+/vendor/bin/rmtfs                        u:object_r:rmtfs_exec:s0
+/vendor/bin/tqftpserv                    u:object_r:tqftpserv_exec:s0
+/vendor/bin/hexagonrpcd                  u:object_r:hexagonrpcd_exec:s0
+/vendor/bin/kmsglog                      u:object_r:vendor_kmsglog_exec:s0
+/vendor/bin/kmsg-logger\.sh              u:object_r:vendor_kmsglog_exec:s0
+/vendor/bin/kmsg-early-logger\.sh        u:object_r:vendor_kmsglog_exec:s0
+/vendor/bin/audio-mixer-init\.sh         u:object_r:vendor_audio_init_exec:s0
+/vendor/bin/thermal-init\.sh             u:object_r:vendor_thermal_init_exec:s0
+/vendor/bin/adsp-start\.sh               u:object_r:vendor_adsp_start_exec:s0
+/vendor/bin/tinymix                      u:object_r:vendor_toolbox_exec:s0
+
+# Vendor files
+/vendor/firmware(/.*)?                   u:object_r:vendor_firmware_file:s0
+/vendor/etc/hexagonrpcd-root(/.*)?       u:object_r:hexagonrpcd_vendor_file:s0
+
+# Vendor data
+/data/vendor/rmtfs(/.*)?                 u:object_r:rmtfs_data_file:s0
+/data/vendor/tmp(/.*)?                   u:object_r:tqftpserv_data_file:s0
+/data/vendor/sensors(/.*)?               u:object_r:hexagonrpcd_data_file:s0
+/data/vendor/kmsg(/.*)?                  u:object_r:kmsglog_data_file:s0
+/metadata/kmsg(/.*)?                     u:object_r:kmsglog_metadata_file:s0

@@ -1,0 +1,3 @@
+allow fsck vendor_sysfs_ufs_queue:file r_file_perms;
+# fsck stats the partition attribute of the userdata disk; only a getattr
+dontaudit fsck sysfs:file getattr;

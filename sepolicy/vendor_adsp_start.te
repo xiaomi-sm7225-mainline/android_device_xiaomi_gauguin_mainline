@@ -1,0 +1,10 @@
+# adsp-start.sh: starts the ADSP remoteproc once its firmware is available
+type vendor_adsp_start, domain;
+type vendor_adsp_start_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_adsp_start)
+
+allow vendor_adsp_start vendor_toolbox_exec:file rx_file_perms;
+allow vendor_adsp_start vendor_shell_exec:file rx_file_perms;
+allow vendor_adsp_start sysfs_remoteproc:dir r_dir_perms;
+allow vendor_adsp_start sysfs_remoteproc:file rw_file_perms;
+allow vendor_adsp_start sysfs:dir r_dir_perms;

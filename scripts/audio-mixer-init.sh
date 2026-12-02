@@ -53,7 +53,7 @@ protect() {
 }
 
 select_output() {
-    if [ "$1" = earpiece ] && [ -f /dev/.audio-rcv-protected ]; then
+    if [ "$1" = earpiece ] && [ "$(getprop vendor.audio.init.rcv_protected)" = 1 ]; then
         tinymix -D 0 "SPK Digital PCM Volume" 0
         tinymix -D 0 "RCV Digital PCM Volume" 817
     else
@@ -118,7 +118,7 @@ setup() {
     tinymix -D 0 "SPK PCM Source" ASP
     tinymix -D 0 "SPK Analog PCM Volume" 6
     tinymix -D 0 "RCV Analog PCM Volume" 0
-    rm -f /dev/.audio-rcv-protected
+    setprop vendor.audio.init.rcv_protected 0
 
     SPK_CAL_R= RCV_CAL_R=
     [ -f /vendor/etc/cs35l41_cal.conf ] && . /vendor/etc/cs35l41_cal.conf
@@ -128,7 +128,7 @@ setup() {
         log -t audio-mixer-init "SPK: protection firmware not loaded, unprotected at 6.5 dB"
     fi
     if protect RCV "$RCV_CAL_R"; then
-        touch /dev/.audio-rcv-protected
+        setprop vendor.audio.init.rcv_protected 1
     else
         log -t audio-mixer-init "RCV: protection firmware not loaded, earpiece stays muted"
     fi

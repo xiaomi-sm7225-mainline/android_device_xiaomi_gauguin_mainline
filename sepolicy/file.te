@@ -1,0 +1,22 @@
+# Devices
+type dri_device, dev_type;
+type fastrpc_device, dev_type;
+type rmtfs_device, dev_type;
+type rfkill_device, dev_type;
+
+# sysfs
+type sysfs_remoteproc, fs_type, sysfs_type;
+type sysfs_rmtfs, fs_type, sysfs_type;
+
+# Vendor files and data
+type vendor_firmware_file, vendor_file_type, file_type;
+type hexagonrpcd_vendor_file, vendor_file_type, file_type;
+type hexagonrpcd_data_file, file_type, data_file_type;
+type rmtfs_data_file, file_type, data_file_type;
+type tqftpserv_data_file, file_type, data_file_type;
+type kmsglog_data_file, file_type, data_file_type;
+type kmsglog_metadata_file, file_type;
+type sysfs_socinfo, fs_type, sysfs_type;
+type sysfs_dt_compatible, fs_type, sysfs_type;
+type sysfs_fw_class, fs_type, sysfs_type;
+type vendor_sysfs_ufs_queue, fs_type, sysfs_type;

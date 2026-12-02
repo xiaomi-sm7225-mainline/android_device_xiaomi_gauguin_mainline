@@ -112,3 +112,6 @@ BOARD_HOSTAPD_DRIVER := NL80211
 WPA_SUPPLICANT_VERSION := VER_0_8_X
 # Install wpa_supplicant's own init rc (aidl ISupplicant/default service)
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
+
+# Lineage platform services (profile, globalactions, health) need their contexts
+include device/lineage/sepolicy/common/sepolicy.mk
