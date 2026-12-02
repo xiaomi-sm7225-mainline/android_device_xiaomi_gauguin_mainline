@@ -15,3 +15,6 @@ firmware_directories /vendor/firmware/ /vendor/firmware/qcom/
 # timer trigger (the LED core sends a change uevent then)
 /sys/class/leds/white:status delay_on    0660   system     system
 /sys/class/leds/white:status delay_off   0660   system     system
+
+# Lineage charging control (vendor.lineage.health-service.default runs as system)
+/sys/class/power_supply/pm7250b-charger charge_behaviour    0660   system     system

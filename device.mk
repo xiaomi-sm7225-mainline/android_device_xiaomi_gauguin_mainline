@@ -143,17 +143,17 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml
 
 # Lineage charging control (as in the official build), toggle mode on the
-# mainline charger's standard charge_behaviour: "inhibit-charge" keeps the
-# input on, so the phone runs from USB while the battery holds its level
-# (bypass). The official build uses input_suspend instead, which drains the
-# battery and so has no bypass.
+# mainline charger's standard charge_behaviour. With "inhibit-charge" the
+# input stays on (Android keeps seeing USB power) but near full the battery
+# still supplies the system, so like the official input_suspend node this is
+# no bypass: Lineage resumes charging after its recharge margin.
 PRODUCT_PACKAGES += \
     vendor.lineage.health-service.default
 
 $(call soong_config_set,lineage_health,charging_control_charging_path,/sys/class/power_supply/pm7250b-charger/charge_behaviour)
 $(call soong_config_set,lineage_health,charging_control_charging_enabled,auto)
 $(call soong_config_set,lineage_health,charging_control_charging_disabled,inhibit-charge)
-$(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,true)
+$(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
 
 # Refresh rate: the panel offers 120/90/60 Hz with the same pixel clock, and
 # the kernel switches between them without a modeset, so SurfaceFlinger can
