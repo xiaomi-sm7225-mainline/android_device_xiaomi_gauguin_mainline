@@ -10,3 +10,8 @@ firmware_directories /vendor/firmware/ /vendor/firmware/qcom/
 /dev/rfkill               0660   bluetooth  bluetooth
 # FastRPC (hexagonrpcd runs as system)
 /dev/fastrpc-*            0660   system     system
+
+# Notification LED: blink attributes, created when the light HAL sets the
+# timer trigger (the LED core sends a change uevent then)
+/sys/class/leds/white:status delay_on    0660   system     system
+/sys/class/leds/white:status delay_off   0660   system     system

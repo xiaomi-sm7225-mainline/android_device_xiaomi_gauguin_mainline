@@ -49,3 +49,4 @@
 /data/vendor/sensors(/.*)?               u:object_r:hexagonrpcd_data_file:s0
 /data/vendor/kmsg(/.*)?                  u:object_r:kmsglog_data_file:s0
 /metadata/kmsg(/.*)?                     u:object_r:kmsglog_metadata_file:s0
+/vendor/bin/hw/android\.hardware\.vibrator-service\.gauguin                    u:object_r:hal_vibrator_default_exec:s0

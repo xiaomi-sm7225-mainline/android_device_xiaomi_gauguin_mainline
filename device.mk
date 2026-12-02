@@ -95,6 +95,15 @@ PRODUCT_PACKAGES += \
     com.android.hardware.keymint.rust_nonsecure \
     com.android.hardware.gatekeeper.nonsecure
 
+# Vibrator (PM7250B LDO), notification LED (PM6150L LPG), IR blaster (SPI9)
+PRODUCT_PACKAGES += \
+    android.hardware.vibrator-service.gauguin \
+    android.hardware.light-service.lineage \
+    android.hardware.ir-service.lineage
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.consumerir.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.consumerir.xml
+
 # adb over the configfs gadget (init.gauguin.usb.rc)
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.adb.nonblocking_ffs=0 \
