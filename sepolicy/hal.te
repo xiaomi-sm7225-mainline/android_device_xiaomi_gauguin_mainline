@@ -38,3 +38,7 @@ allow hal_lineage_health_default sysfs_charge_behaviour:file rw_file_perms;
 # Sensors HAL (Qualcomm sensors.ssc via the multihal): QMI to the ADSP sensor
 # core over QRTR sockets
 allow hal_sensors_default self:qipcrtr_socket create_socket_perms_no_ioctl;
+# Debug and tuning properties of sensors.ssc (defaults are used)
+get_prop(hal_sensors_default, vendor_sensors_prop)
+# sensors.ssc looks for its sensor list cache on persist, which is not mounted
+dontaudit hal_sensors_default mnt_vendor_file:dir search;
