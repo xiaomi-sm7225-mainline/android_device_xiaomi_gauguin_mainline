@@ -7,14 +7,14 @@ names a `.mainline` suffix, so both trees can be parsed side by side.
 Values are kept as they are, except for entries that need hardware support
 the mainline build does not have yet. They come back in the step that adds
 that support. Restored so far: the vibrator, notification LED, sustained
-performance, smooth display and doze entries (step 2).
+performance, smooth display, doze and double tap
+to wake entries (step 2).
 
 | Overlay | Removed entries | Back with |
 |---|---|---|
 | Frameworks | `config_automatic_brightness_available`, `config_autoBrightness*` | light sensor (step 3) |
 | Frameworks | `config_availableColorModes`, `config_accessibilityColorMode`, `config_displayComposition*`, `config_enableWcgMode` | colour modes are not exposed by drm_hwcomposer |
 | Frameworks | `config_dozePulsePickup` | pick-up sensor (step 3) |
-| Frameworks | `config_supportDoubleTapWake` | touch gestures (step 2) |
 | Frameworks | `config_enableWifiDisplay` | no Wi-Fi Display stack |
 | Frameworks | `config_powerDecoupleAutoSuspendModeFromDisplay` | kept at the AOSP default, which the standby measurements were made with |
 | Frameworks | `config_supportAudioSourceUnprocessed` | not offered by our audio HAL configuration |

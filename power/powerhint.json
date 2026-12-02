@@ -106,6 +106,14 @@
             "HoldFd": true
         },
         {
+            "Name": "DoubleTapToWakeEnable",
+            "Path": "/sys/devices/platform/soc@0/8c0000.geniqup/880000.spi/spi_master/spi0/spi0.0/power/wakeup",
+            "Values": [
+                "enabled",
+                "disabled"
+            ]
+        },
+        {
             "Name": "PowerHALMainState",
             "Path": "vendor.powerhal.state",
             "Values": [
@@ -271,6 +279,12 @@
             "Node": "GPUMinFreq",
             "Duration": 0,
             "Value": "800000000"
+        },
+        {
+            "PowerHint": "DOUBLE_TAP_TO_WAKE",
+            "Node": "DoubleTapToWakeEnable",
+            "Duration": 0,
+            "Value": "enabled"
         },
         {
             "PowerHint": "Flipendo",

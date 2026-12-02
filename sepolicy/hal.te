@@ -30,3 +30,5 @@ allow hal_power_default latency_device:chr_file rw_file_perms;
 # PM7250B Type-C device, whose power_supply directory holds the TCPM supply
 allow hal_usb_default sysfs_batteryinfo:dir r_dir_perms;
 allow hal_usb_default sysfs_batteryinfo:file r_file_perms;
+# Power HAL: double tap to wake (touchscreen power/wakeup)
+allow hal_power_default sysfs_touch_wakeup:file rw_file_perms;
