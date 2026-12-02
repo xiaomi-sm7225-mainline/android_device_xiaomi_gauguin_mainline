@@ -49,7 +49,6 @@ BOARD_KERNEL_CMDLINE := \
     androidboot.boot_devices=soc@0/1d84000.ufshc \
     androidboot.selinux=permissive \
     console=tty0 loglevel=6 printk.devkmsg=on \
-    clk_ignore_unused pd_ignore_unused regulator_ignore_unused \
     panic=5
 
 # Partitions (Lineage tree)
