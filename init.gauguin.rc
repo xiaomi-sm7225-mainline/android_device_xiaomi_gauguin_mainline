@@ -26,6 +26,14 @@ on boot
     chmod 0664 /sys/class/backlight/backlight/brightness
     start vendor.thermal-init
 
+# Power HAL (libperfmgr) applies hints only once vendor.powerhal.init is 1;
+# set it once boot completes (and in charger mode), as the official build does.
+on property:sys.boot_completed=1
+    setprop vendor.powerhal.init 1
+
+on charger
+    setprop vendor.powerhal.init 1
+
 # BRINGUP: a warm reboot with the ADSP running or the CS35L41 amplifiers out
 # of reset can hang the next boot (notes/board-facts.md). Stop the ADSP and
 # unbind the amplifiers (the driver asserts their reset) before rebooting.
