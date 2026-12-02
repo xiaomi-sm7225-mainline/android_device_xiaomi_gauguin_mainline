@@ -32,3 +32,6 @@ allow hal_usb_default sysfs_batteryinfo:dir r_dir_perms;
 allow hal_usb_default sysfs_batteryinfo:file r_file_perms;
 # Power HAL: double tap to wake (touchscreen power/wakeup)
 allow hal_power_default sysfs_touch_wakeup:file rw_file_perms;
+# Lineage health HAL: charging control through the charger's charge_behaviour
+r_dir_file(hal_lineage_health_default, sysfs_batteryinfo)
+allow hal_lineage_health_default sysfs_charge_behaviour:file rw_file_perms;
