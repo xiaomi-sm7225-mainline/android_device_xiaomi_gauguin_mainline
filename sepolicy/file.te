@@ -20,3 +20,5 @@ type sysfs_socinfo, fs_type, sysfs_type;
 type sysfs_dt_compatible, fs_type, sysfs_type;
 type sysfs_fw_class, fs_type, sysfs_type;
 type vendor_sysfs_ufs_queue, fs_type, sysfs_type;
+# /dev/cpu_dma_latency (PM QoS), written by the power HAL
+type latency_device, dev_type;

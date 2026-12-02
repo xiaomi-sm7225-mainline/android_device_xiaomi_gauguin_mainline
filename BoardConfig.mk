@@ -114,3 +114,4 @@ WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 
 # Lineage platform services (profile, globalactions, health) need their contexts
 include device/lineage/sepolicy/common/sepolicy.mk
+include device/lineage/sepolicy/libperfmgr/sepolicy.mk

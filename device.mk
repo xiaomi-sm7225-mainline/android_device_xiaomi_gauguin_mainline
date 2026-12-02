@@ -89,11 +89,21 @@ PRODUCT_COPY_FILES += \
 PRODUCT_PACKAGES += \
     android.hardware.health-service.gauguin \
     android.hardware.usb-service.example \
-    android.hardware.power-service.example \
     android.hardware.thermal-service.pixel \
     GauguinWifiOverlay \
     com.android.hardware.keymint.rust_nonsecure \
     com.android.hardware.gatekeeper.nonsecure
+
+# Power HAL: libperfmgr as the official build, with mainline nodes
+PRODUCT_SOONG_NAMESPACES += \
+    hardware/google/pixel/power-libperfmgr \
+    hardware/lineage/interfaces/power-libperfmgr
+
+PRODUCT_PACKAGES += \
+    android.hardware.power-service.lineage-libperfmgr
+
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/power/powerhint.json:$(TARGET_COPY_OUT_VENDOR)/etc/powerhint.json
 
 # Vibrator (PM7250B LDO), notification LED (PM6150L LPG), IR blaster (SPI9)
 PRODUCT_PACKAGES += \

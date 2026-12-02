@@ -6,8 +6,8 @@ names a `.mainline` suffix, so both trees can be parsed side by side.
 
 Values are kept as they are, except for entries that need hardware support
 the mainline build does not have yet. They come back in the step that adds
-that support. Restored so far: the vibrator and notification LED entries
-(step 2).
+that support. Restored so far: the vibrator, notification LED and sustained
+performance entries (step 2).
 
 | Overlay | Removed entries | Back with |
 |---|---|---|
@@ -16,7 +16,6 @@ that support. Restored so far: the vibrator and notification LED entries
 | Frameworks | `config_doze*`, `config_screenBrightnessDoze*` | display doze (step 2) |
 | Frameworks | `config_supportDoubleTapWake` | touch gestures (step 2) |
 | Frameworks | `config_enableWifiDisplay` | no Wi-Fi Display stack |
-| Frameworks | `config_sustainedPerformanceModeSupported` | power HAL (step 2) |
 | Frameworks | `config_powerDecoupleAutoSuspendModeFromDisplay` | kept at the AOSP default, which the standby measurements were made with |
 | Frameworks | `config_supportAudioSourceUnprocessed` | not offered by our audio HAL configuration |
 | Frameworks | `config_useDevInputEventForAudioJack` | already set by `overlay/` (both products) |

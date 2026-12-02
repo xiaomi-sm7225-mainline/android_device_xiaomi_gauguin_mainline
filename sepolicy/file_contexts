@@ -50,3 +50,4 @@
 /data/vendor/kmsg(/.*)?                  u:object_r:kmsglog_data_file:s0
 /metadata/kmsg(/.*)?                     u:object_r:kmsglog_metadata_file:s0
 /vendor/bin/hw/android\.hardware\.vibrator-service\.gauguin                    u:object_r:hal_vibrator_default_exec:s0
+/dev/cpu_dma_latency                                                            u:object_r:latency_device:s0
