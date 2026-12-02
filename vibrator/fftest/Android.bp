@@ -1,0 +1,7 @@
+// Bring-up tool: play an FF_RUMBLE effect on an input device by name.
+cc_binary {
+    name: "gauguin_fftest",
+    srcs: ["fftest.c"],
+    cflags: ["-Wall", "-Werror"],
+    vendor: true,
+}
