@@ -231,9 +231,3 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.audio.primary.alsa.headphones=0,1 \
     ro.vendor.audio.primary.alsa.mic=0,2 \
     ro.vendor.audio.primary.alsa.headset_mic=0,2
-
-# BRINGUP: keep the kernel hung task detector with panic (llkd.rc otherwise
-# disables it, and its default timeout would be 720 s)
-PRODUCT_VENDOR_PROPERTIES += \
-    ro.khungtask.enable=true \
-    ro.khungtask.timeout=120
