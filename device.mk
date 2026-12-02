@@ -136,8 +136,10 @@ $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 PRODUCT_VENDOR_PROPERTIES += vendor.hwc.drm.device=/dev/dri/card1
 
 # USB OTG host: vold mounts USB drives (fstab voldmanaged=usbotg), apps may
-# use USB host devices (as in the official build)
+# use USB host devices; USB accessory mode (AOA, kernel f_accessory). Both as
+# in the official build
 PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.usb.accessory.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.accessory.xml \
     frameworks/native/data/etc/android.hardware.usb.host.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.usb.host.xml
 
 # Refresh rate: the panel offers 120/90/60 Hz with the same pixel clock, and
