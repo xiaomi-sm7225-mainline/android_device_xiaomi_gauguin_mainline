@@ -6,8 +6,8 @@ names a `.mainline` suffix, so both trees can be parsed side by side.
 
 Values are kept as they are, except for entries that need hardware support
 the mainline build does not have yet. They come back in the step that adds
-that support. Restored so far: the vibrator, notification LED and sustained
-performance entries (step 2).
+that support. Restored so far: the vibrator, notification LED, sustained
+performance and smooth display entries (step 2).
 
 | Overlay | Removed entries | Back with |
 |---|---|---|
@@ -19,7 +19,6 @@ performance entries (step 2).
 | Frameworks | `config_powerDecoupleAutoSuspendModeFromDisplay` | kept at the AOSP default, which the standby measurements were made with |
 | Frameworks | `config_supportAudioSourceUnprocessed` | not offered by our audio HAL configuration |
 | Frameworks | `config_useDevInputEventForAudioJack` | already set by `overlay/` (both products) |
-| Settings | `config_show_smooth_display` | 60/120 Hz switching (step 2) |
 | Settings | `config_show_battery_cycle_count` | once the health HAL reports it |
 | SystemUI | `doze_display_state_supported` | display doze (step 2) |
 

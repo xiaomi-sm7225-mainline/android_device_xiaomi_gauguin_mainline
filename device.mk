@@ -134,6 +134,15 @@ $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 # takes over). With the default card% pattern drm_hwcomposer stops at the
 # first missing node and falls back to a headless 1024x768 display.
 PRODUCT_VENDOR_PROPERTIES += vendor.hwc.drm.device=/dev/dri/card1
+
+# Refresh rate: the panel offers 120/90/60 Hz with the same pixel clock, and
+# the kernel switches between them without a modeset, so SurfaceFlinger can
+# pick the rate by content. Timers as in the official 4.19 build.
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.surface_flinger.use_content_detection_for_refresh_rate=true \
+    ro.surface_flinger.set_display_power_timer_ms=1000 \
+    ro.surface_flinger.set_idle_timer_ms=250 \
+    ro.surface_flinger.set_touch_timer_ms=300
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
     $(DEVICE_PATH)/audio/primary_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/primary_audio_policy_configuration.xml \
