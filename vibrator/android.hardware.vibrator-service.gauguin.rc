@@ -1,0 +1,4 @@
+service vendor.vibrator-gauguin /vendor/bin/hw/android.hardware.vibrator-service.gauguin
+    class hal
+    user system
+    group system input

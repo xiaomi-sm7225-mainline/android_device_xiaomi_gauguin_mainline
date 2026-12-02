@@ -1,0 +1,21 @@
+//
+// Vibrator HAL for the PM7250B LDO vibrator on a mainline kernel
+// (pm8xxx-vibrator, FF_RUMBLE input device).
+//
+
+cc_binary {
+    name: "android.hardware.vibrator-service.gauguin",
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.vibrator-service.gauguin.rc"],
+    vintf_fragments: ["android.hardware.vibrator-service.gauguin.xml"],
+    srcs: [
+        "Vibrator.cpp",
+        "service.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "android.hardware.vibrator-V2-ndk",
+    ],
+    vendor: true,
+}
