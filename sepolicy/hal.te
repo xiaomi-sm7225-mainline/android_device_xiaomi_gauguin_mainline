@@ -35,3 +35,6 @@ allow hal_power_default sysfs_touch_wakeup:file rw_file_perms;
 # Lineage health HAL: charging control through the charger's charge_behaviour
 r_dir_file(hal_lineage_health_default, sysfs_batteryinfo)
 allow hal_lineage_health_default sysfs_charge_behaviour:file rw_file_perms;
+# Sensors HAL (Qualcomm sensors.ssc via the multihal): QMI to the ADSP sensor
+# core over QRTR sockets
+allow hal_sensors_default self:qipcrtr_socket create_socket_perms_no_ioctl;

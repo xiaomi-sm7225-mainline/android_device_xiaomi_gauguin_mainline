@@ -1,0 +1,302 @@
+// Qualcomm SSC sensors HAL, as the official LineageOS gauguin build.
+// Blobs are copied into blobs/ by scripts/aosp-prebuilts.sh from the stock
+// vendor dump (identical to vendor/xiaomi/gauguin); they are not in git.
+// Own namespace: vendor/xiaomi/gauguin is not exported by this product.
+
+soong_namespace {}
+
+cc_prebuilt_library_shared {
+    name: "sensors.ssc",
+    // Also NEEDs libhidltransport (empty compat library, not visible to
+    // device/; installed via PRODUCT_PACKAGES as libhidltransport.vendor).
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/sensors.ssc.so",
+            ],
+            shared_libs: [
+                "libprotobuf-cpp-lite-3.9.1-vendorcompat",
+                "liblog",
+                "libsnsapi",
+                "libssc",
+                "libsnsdiaglog",
+                "libutils",
+                "libcutils",
+                "libsns_fastRPC_util",
+                "libsensorslog",
+                "libhardware",
+                "libhidlbase",
+                "android.hardware.sensors@1.0",
+                "android.hardware.graphics.mapper@3.0",
+                "android.hardware.graphics.mapper@2.0",
+                "vendor.qti.hardware.display.mapper@3.0",
+                "vendor.qti.hardware.display.mapper@2.0",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libssc",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libssc.so",
+            ],
+            shared_libs: [
+                "libprotobuf-cpp-lite-3.9.1-vendorcompat",
+                "liblog",
+                "libsensorslog",
+                "libcutils",
+                "libutils",
+                "libqmi_common_so",
+                "libqmi_cci",
+                "libqmi_encdec",
+                "libsnsapi",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libsnsapi",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libsnsapi.so",
+            ],
+            shared_libs: [
+                "libprotobuf-cpp-lite-3.9.1-vendorcompat",
+                "libcutils",
+                "libutils",
+                "libqmi_common_so",
+                "libqmi_cci",
+                "libqmi_encdec",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libsnsdiaglog",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libsnsdiaglog.so",
+            ],
+            shared_libs: [
+                "libprotobuf-cpp-lite-3.9.1-vendorcompat",
+                "liblog",
+                "libdiag",
+                "libsensorslog",
+                "libutils",
+                "libcutils",
+                "libssc",
+                "libsnsapi",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libsensorslog",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libsensorslog.so",
+            ],
+            shared_libs: [
+                "liblog",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libsns_fastRPC_util",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libsns_fastRPC_util.so",
+            ],
+            shared_libs: [
+                "liblog",
+                "libc",
+                "libutils",
+                "libcutils",
+                "libc++",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libqmi_cci",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libqmi_cci.so",
+            ],
+            shared_libs: [
+                "libcutils",
+                "libutils",
+                "libqmi_encdec",
+                "liblog",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libqmi_common_so",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libqmi_common_so.so",
+            ],
+            shared_libs: [
+                "libcutils",
+                "libutils",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libqmi_encdec",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libqmi_encdec.so",
+            ],
+            shared_libs: [
+                "libcutils",
+                "libutils",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+cc_prebuilt_library_shared {
+    name: "libdiag",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/libdiag.so",
+            ],
+            shared_libs: [
+                "liblog",
+                "libc",
+                "libcutils",
+                "libc++",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
