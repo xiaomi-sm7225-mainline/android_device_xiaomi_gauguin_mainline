@@ -42,3 +42,6 @@ allow hal_sensors_default self:qipcrtr_socket create_socket_perms_no_ioctl;
 get_prop(hal_sensors_default, vendor_sensors_prop)
 # sensors.ssc looks for its sensor list cache on persist, which is not mounted
 dontaudit hal_sensors_default mnt_vendor_file:dir search;
+# sensors.ssc reads persist.sensor.sardisable (unset: SAR algorithm on); the
+# name is outside the vendor namespace and cannot be labeled here
+dontaudit hal_sensors_default default_prop:file read;
