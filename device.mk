@@ -116,12 +116,14 @@ PRODUCT_COPY_FILES += \
 
 # Sensors: the official build's Qualcomm SSC HAL (sensors.ssc, blobs in
 # sensors/), loaded as a legacy module by Lineage's 2.0 sub-HAL wrapper under
-# the AIDL multihal (HIDL sensors 1.0 is not allowed at our FCM level). It talks
-# QMI over QRTR to the ADSP sensor core; hexagonrpcd replaces sscrpcd.
+# hardware/xiaomi's AIDL multihal (HIDL sensors 1.0 is not allowed at our FCM
+# level). That multihal maps xiaomi.sensor.pickup to the pick-up gesture, as
+# the official build's sensors 1.0 wrapper does. The HAL talks QMI over QRTR
+# to the ADSP sensor core; hexagonrpcd replaces sscrpcd.
 # No proximity: gauguin's is Elliptic ultrasound (sensors.elliptic, audio path).
-PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/sensors
+PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/sensors hardware/xiaomi
 PRODUCT_PACKAGES += \
-    android.hardware.sensors-service.multihal \
+    android.hardware.sensors-service.xiaomi-multihal \
     android.hardware.sensors@2.0-subhal-impl-1.0 \
     libhidltransport.vendor \
     sensors.ssc
