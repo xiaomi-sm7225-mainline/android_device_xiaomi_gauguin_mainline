@@ -4,7 +4,9 @@
 #
 
 PRODUCT_MAKEFILES := \
-    $(LOCAL_DIR)/aosp_gauguin_mainline.mk
+    $(LOCAL_DIR)/aosp_gauguin_mainline.mk \
+    $(LOCAL_DIR)/lineage_gauguin_mainline.mk
 
 COMMON_LUNCH_CHOICES := \
-    aosp_gauguin_mainline-cp2a-userdebug
+    aosp_gauguin_mainline-cp2a-userdebug \
+    lineage_gauguin_mainline-cp2a-userdebug
