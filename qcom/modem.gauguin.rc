@@ -6,6 +6,10 @@ on post-fs-data
     mkdir /data/vendor/wifi 0771 wifi wifi
     mkdir /data/vendor/wifi/wpa 0770 wifi wifi
     mkdir /data/vendor/wifi/wpa/sockets 0770 wifi wifi
+    # IPA (modem data path; the modem crashes on network attach without it).
+    # Its GSI firmware is on /vendor, so the probe at boot fails; bind it now.
+    # Loading it that early (firmware in the ramdisk) resets the SoC.
+    write /sys/bus/platform/drivers/ipa/bind 1e40000.ipa
     start vendor.tqftpserv
     start vendor.rmtfs
 

@@ -1,2 +1,4 @@
 # init.rc limits discard size on the userdata disk (as Qualcomm's vendor policy)
 allow init vendor_sysfs_ufs_queue:file w_file_perms;
+# modem.gauguin.rc binds the IPA driver once its firmware on /vendor is there
+allow init sysfs_ipa_bind:file w_file_perms;

@@ -262,6 +262,7 @@ PRODUCT_PACKAGES += rmtfs tqftpserv
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/qcom/modem.gauguin.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/modem.gauguin.rc \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/modem.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/modem.mbn \
+    $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/ipa_fws.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/ipa_fws.mbn \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/wlanmdsp.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/wlanmdsp.mbn \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/adsp.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/adsp.mbn \
     $(DEVICE_PATH)/prebuilts/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin.wmfw:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin.wmfw \

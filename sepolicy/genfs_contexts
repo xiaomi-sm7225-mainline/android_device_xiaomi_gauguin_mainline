@@ -32,3 +32,4 @@ genfscon sysfs /devices/platform/soc@0/3000000.remoteproc/remoteproc/remoteproc0
 genfscon sysfs /devices/platform/soc@0/3000000.remoteproc/remoteproc/remoteproc0/3000000.remoteproc:glink-edge/3000000.remoteproc:glink-edge.IPCRTR.-1.-1/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/8c0000.geniqup/880000.spi/spi_master/spi0/spi0.0/wakeup u:object_r:sysfs_wakeup:s0
 genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/988000.i2c/i2c-1/1-0028/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /bus/platform/drivers/ipa/bind                                     u:object_r:sysfs_ipa_bind:s0
