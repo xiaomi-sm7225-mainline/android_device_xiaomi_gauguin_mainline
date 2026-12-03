@@ -41,16 +41,15 @@ PRODUCT_PACKAGES += \
     WifiOverlayM2007J17GGauguinMainline \
     WifiOverlayM2007J17IGauguinMainline
 
-# Bring-up of the Lineage phase: keep userdebug debuggable (adb root, su).
+# Keep userdebug debuggable (ro.debuggable=1: "Rooted debugging" / adb root
+# for kernel logs and vendor data), unlike official builds, which are not.
 # vendor/lineage/config/common.mk sets PRODUCT_NOT_DEBUGGABLE_IN_USERDEBUG
 # unless WITH_ADB_INSECURE is defined, and a product cannot clear an inherited
 # single-value variable. WITH_ADB_INSECURE also writes ro.adb.secure=0 to
 # system_ext; product properties load later, so adb authorization stays on.
-# Remove both at the end of the phase to match official builds.
+# No su: root only through adb root.
 WITH_ADB_INSECURE := true
 PRODUCT_PRODUCT_PROPERTIES += ro.adb.secure=1
-# /system/xbin/su for the shell user (the bring-up scripts use "su 0")
-WITH_SU := true
 
 PRODUCT_NAME := lineage_gauguin_mainline
 PRODUCT_DEVICE := gauguin_mainline
