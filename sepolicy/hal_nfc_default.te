@@ -7,3 +7,5 @@ set_prop(hal_nfc_default, vendor_nfc_prop)
 
 # The NFC service uses NXP's extension interface
 allow nfc vendor_hal_nxpnfc_service:service_manager find;
+# libnfc-nci looks for an optional /data/vendor/nfc/libnfc-nci-update.conf
+allow nfc vendor_nfc_data_file:dir search;
