@@ -1,0 +1,27 @@
+# Qualcomm RIL, one instance per SIM slot (DSDS, persist.radio.multisim.config)
+service vendor.qcrild /vendor/bin/hw/qcrild
+    class main
+    user radio
+    group radio cache inet misc audio log readproc wakelock net_raw system
+    capabilities BLOCK_SUSPEND NET_ADMIN NET_RAW
+    disabled
+
+service vendor.qcrild2 /vendor/bin/hw/qcrild -c 2
+    class main
+    user radio
+    group radio cache inet misc audio log readproc wakelock net_raw system
+    capabilities BLOCK_SUSPEND NET_ADMIN NET_RAW
+    disabled
+
+on post-fs-data
+    # qcril.db (copied from /vendor/radio/qcril_database) and per-SIM state
+    mkdir /data/vendor/radio 0770 system radio
+    # Xiaomi's carrier configuration (MBN) bookkeeping
+    mkdir /data/vendor/modem_config 0570 radio root
+
+on boot
+    # UNIX sockets for IPC between the QCRIL modules
+    mkdir /dev/socket/qmux_radio 0770 radio radio
+    chmod 2770 /dev/socket/qmux_radio
+    start vendor.qcrild
+    start vendor.qcrild2

@@ -174,6 +174,51 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/com.android.nfc_extras.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/com.android.nfc_extras.xml \
     frameworks/native/data/etc/com.nxp.mifare.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/com.nxp.mifare.xml
 
+# Telephony: the official build's Qualcomm RIL (ril/: qcrild, HIDL radio 1.5),
+# talking QMI to the modem over QRTR. HIDL needs hwservicemanager, which
+# shipping API level 36 no longer installs on its own.
+PRODUCT_HIDL_ENABLED := true
+PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/ril
+PRODUCT_PACKAGES += \
+    hwservicemanager \
+    qcrild
+
+PRODUCT_COPY_FILES += \
+    $(call find-copy-subdir-files,*,$(DEVICE_PATH)/ril/blobs/radio,$(TARGET_COPY_OUT_VENDOR)/radio) \
+    frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml
+
+# RIL properties, as the official build
+PRODUCT_VENDOR_PROPERTIES += \
+    persist.radio.multisim.config=dsds \
+    persist.vendor.radio.apm_sim_not_pwdn=1 \
+    persist.vendor.radio.cdma_cap=true \
+    persist.vendor.radio.custom_ecc=1 \
+    persist.vendor.radio.data_con_rprt=1 \
+    persist.vendor.radio.data_ltd_sys_ind=1 \
+    persist.vendor.radio.display_mipi=true \
+    persist.vendor.radio.dynamic_sar=1 \
+    persist.vendor.radio.enable_temp_dds=true \
+    persist.vendor.radio.enableadvancedscan=true \
+    persist.vendor.radio.force_ltd_sys_ind=1 \
+    persist.vendor.radio.force_on_dc=true \
+    persist.vendor.radio.manual_nw_rej_ct=1 \
+    persist.vendor.radio.mbn_trace=true \
+    persist.vendor.radio.moniter_call=true \
+    persist.vendor.radio.moniter_dds=true \
+    persist.vendor.radio.moniter_main=true \
+    persist.vendor.radio.moniter_screen=true \
+    persist.vendor.radio.procedure_bytes=SKIP \
+    persist.vendor.radio.rat_on=combine \
+    persist.vendor.radio.report_codec=1 \
+    persist.vendor.radio.sib16_support=1 \
+    ril.subscription.types=NV,RUIM \
+    ro.telephony.call_ring.multiple=false \
+    ro.telephony.default_cdma_sub=0 \
+    ro.telephony.default_network=33,33 \
+    ro.vendor.radio.5g=3 \
+    ro.vendor.radio.features_common=3 \
+    telephony.lteOnCdmaDevice=1
+
 # adb over the configfs gadget (init.gauguin.usb.rc)
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.adb.nonblocking_ffs=0 \

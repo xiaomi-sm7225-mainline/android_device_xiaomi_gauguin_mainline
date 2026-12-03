@@ -10,3 +10,11 @@ persist.vendor.sensors.            u:object_r:vendor_sensors_prop:s0
 persist.vendor.debug.sensors.      u:object_r:vendor_sensors_prop:s0
 vendor.slpi.                       u:object_r:vendor_sensors_prop:s0
 vendor.nfc.                        u:object_r:vendor_nfc_prop:s0
+vendor.radio.                      u:object_r:vendor_radio_prop:s0
+persist.vendor.radio.              u:object_r:vendor_radio_prop:s0
+ro.vendor.radio.                   u:object_r:vendor_radio_prop:s0
+ro.vendor.ril.                     u:object_r:vendor_radio_prop:s0
+ro.vendor.oem.imei                 u:object_r:vendor_deviceid_prop:s0
+ro.vendor.oem.meid                 u:object_r:vendor_deviceid_prop:s0
+ro.vendor.oem.psno                 u:object_r:vendor_sno_prop:s0
+ro.vendor.oem.sno                  u:object_r:vendor_sno_prop:s0

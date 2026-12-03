@@ -34,3 +34,7 @@ type sysfs_ipa_bind, fs_type, sysfs_type;
 type vendor_location_data_file, file_type, data_file_type;
 type vendor_location_socket, file_type, dev_type;
 type vendor_nfc_data_file, file_type, data_file_type;
+
+# Qualcomm RIL (qcrild)
+type vendor_radio_data_file, file_type, data_file_type;
+type vendor_qmux_radio_socket, file_type, dev_type;
