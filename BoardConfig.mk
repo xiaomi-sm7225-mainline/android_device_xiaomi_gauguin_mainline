@@ -16,8 +16,12 @@ TARGET_CPU_VARIANT := cortex-a55
 TARGET_BOARD_PLATFORM := sm6350
 TARGET_BOOTLOADER_BOARD_NAME := gauguin
 TARGET_NO_BOOTLOADER := true
-# Keep the recovery that is already on the phone for now
-TARGET_NO_RECOVERY := true
+# Recovery: Lineage recovery on our kernel, same header v2 layout as boot
+# plus the recovery DTBO (as the official build). 128 MiB partition.
+BOARD_RECOVERYIMAGE_PARTITION_SIZE := 134217728
+BOARD_INCLUDE_RECOVERY_DTBO := true
+TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
+TARGET_RECOVERY_PIXEL_FORMAT := BGRA_8888
 
 # Kernel: prebuilt Image.gz + DTB from gauguin-6.18/scripts (see device.mk)
 TARGET_NO_KERNEL := false
