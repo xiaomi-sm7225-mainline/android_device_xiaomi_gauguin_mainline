@@ -1,0 +1,11 @@
+# NXP NFC HAL
+allow hal_nfc_default nfc_device:chr_file rw_file_perms;
+allow hal_nfc_default vendor_nfc_data_file:dir rw_dir_perms;
+allow hal_nfc_default vendor_nfc_data_file:file create_file_perms;
+add_service(hal_nfc_default, vendor_hal_nxpnfc_service)
+set_prop(hal_nfc_default, vendor_nfc_prop)
+
+# The NFC service uses NXP's extension interface
+allow nfc vendor_hal_nxpnfc_service:service_manager find;
+# it checks for the HAL's data directory
+allow nfc vendor_nfc_data_file:dir search;

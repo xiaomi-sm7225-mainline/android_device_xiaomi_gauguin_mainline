@@ -79,6 +79,7 @@ BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := f2fs
 
 # VINTF / SELinux (permissive via cmdline for phase 1)
 DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/manifest.xml
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(DEVICE_PATH)/nfc/framework_compatibility_matrix.xml
 BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy
 
 # The prebuilt kernel is copied with PRODUCT_COPY_FILES (like db845c)

@@ -1,0 +1,16 @@
+// NFC controller firmware (NXP SN100), loaded by the NXP HAL from
+// /vendor/lib64 (NXP_FW_NAME). The official blob, staged into blobs/ by the
+// project's scripts/aosp-prebuilts.sh.
+soong_namespace {
+}
+
+cc_prebuilt_library_shared {
+    name: "libsn100u_fw",
+    srcs: ["blobs/libsn100u_fw.so"],
+    compile_multilib: "64",
+    check_elf_files: false,
+    strip: {
+        none: true,
+    },
+    vendor: true,
+}

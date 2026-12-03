@@ -18,3 +18,4 @@ firmware_directories /vendor/firmware/ /vendor/firmware/qcom/
 
 # Lineage charging control (vendor.lineage.health-service.default runs as system)
 /sys/class/power_supply/pm7250b-charger charge_behaviour    0660   system     system
+/dev/nq-nci               0660   nfc        nfc

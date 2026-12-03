@@ -20,6 +20,8 @@ on post-fs-data
     # QTI location stack (GNSS HAL): logs/config and its IPC sockets, as official
     mkdir /data/vendor/location 0770 gps gps
     mkdir /dev/socket/location 0770 gps gps
+    # NXP NFC HAL: transit config, logs
+    mkdir /data/vendor/nfc 0770 nfc nfc
 
 on boot
     # Touch firmware and GPU firmware are loaded by the kernel from /vendor/firmware

@@ -151,6 +151,27 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.location.gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.location.gps.xml
 
+# NFC: NXP SN100 through the NXP HAL on /dev/nq-nci (kernel nxp-sn-i2c),
+# configs and firmware as the official build. The eSE (HIDL secure_element
+# and QTI esepowermanager blobs there) is not set up.
+PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/nfc
+PRODUCT_PACKAGES += \
+    android.hardware.nfc2-service.nxp \
+    com.android.nfc_extras \
+    GauguinNfcOverlay \
+    libsn100u_fw \
+    Tag
+
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/nfc/configs/libnfc-nci.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-nci.conf \
+    $(DEVICE_PATH)/nfc/configs/libnfc-nxp.conf:$(TARGET_COPY_OUT_VENDOR)/etc/libnfc-nxp.conf \
+    $(DEVICE_PATH)/nfc/configs/libnfc-nxp_RF.conf:$(TARGET_COPY_OUT_VENDOR)/libnfc-nxp_RF.conf \
+    frameworks/native/data/etc/android.hardware.nfc.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.xml \
+    frameworks/native/data/etc/android.hardware.nfc.hce.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hce.xml \
+    frameworks/native/data/etc/android.hardware.nfc.hcef.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.nfc.hcef.xml \
+    frameworks/native/data/etc/com.android.nfc_extras.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/com.android.nfc_extras.xml \
+    frameworks/native/data/etc/com.nxp.mifare.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/com.nxp.mifare.xml
+
 # adb over the configfs gadget (init.gauguin.usb.rc)
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.adb.nonblocking_ffs=0 \

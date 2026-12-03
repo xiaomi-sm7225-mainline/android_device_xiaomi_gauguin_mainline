@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Secure NFC (NFC only while unlocked) on the global SKU, as the official
+     build's NfcOverlayM2007J17G. ro.boot.hwc comes from the bootloader. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.lineageos.overlay.gauguin.nfc">
+    <overlay android:targetPackage="com.android.nfc"
+             android:targetName="NfcCustomization"
+             android:requiredSystemPropertyName="ro.boot.hwc"
+             android:requiredSystemPropertyValue="GLOBAL"
+             android:isStatic="true"
+             android:priority="0" />
+</manifest>
