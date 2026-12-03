@@ -10,6 +10,11 @@
  *                                             0 IPv4, 2 IPv6, 3 IPv4v6)
  *   radio-data-test scan [MASK]               NAS network scan (MASK: 1 GSM,
  *                                             2 UMTS, 4 LTE, 16 NR; default 7)
+ *   radio-data-test register MCC MNC RAT      manual network selection until the
+ *                                             modem restarts (RAT as QMI: 4 GSM,
+ *                                             5 UMTS, 8 LTE)
+ *   radio-data-test register auto             back to automatic selection
+ *   radio-data-test serving                   registration, CS/PS attach states
  */
 #include <android-base/logging.h>
 #include <csignal>
@@ -104,6 +109,47 @@ static int scan(int argc, char** argv) {
     return r->ok() ? 0 : 1;
 }
 
+// NAS Initiate Network Register (0x22)
+static int registerNetwork(int argc, char** argv) {
+    qmi::Builder req;
+    if (argc > 2 && !strcmp(argv[2], "auto")) {
+        req.u8(0x01, 0x01);
+    } else if (argc > 4) {
+        std::vector<uint8_t> info;
+        qmi::putU16(info, atoi(argv[2]));
+        qmi::putU16(info, atoi(argv[3]));
+        qmi::putU8(info, atoi(argv[4]));
+        req.u8(0x01, 0x02).bytes(0x10, info).u8(0x11, 0x00);  // until power cycle
+    } else {
+        return 2;
+    }
+    qmi::Client nas(0x03);
+    if (!nas.connect(std::chrono::seconds(5))) return 1;
+    auto r = nas.request(0x0022, req, std::chrono::seconds(60));
+    if (!r) {
+        printf("no response\n");
+        return 1;
+    }
+    printf("result %u error %u\n", r->result, r->error);
+    return r->ok() ? 0 : 1;
+}
+
+// NAS Get Serving System (0x24), TLV 0x01: registration state, CS and PS
+// attach state (1 attached, 2 detached), selected network, radio interfaces
+static int serving() {
+    qmi::Client nas(0x03);
+    if (!nas.connect(std::chrono::seconds(5))) return 1;
+    auto r = nas.request(0x0024, qmi::Builder());
+    if (!r || !r->ok()) return 1;
+    auto ss = r->tlvs.get(0x01);
+    if (!ss || ss->size() < 5) return 1;
+    const auto& b = *ss;
+    printf("registration %u cs-attach %u ps-attach %u network %u radios", b[0], b[1], b[2], b[3]);
+    for (size_t i = 0; i < b[4] && 5 + i < b.size(); i++) printf(" %d", int(int8_t(b[5 + i])));
+    printf("\n");
+    return 0;
+}
+
 int main(int argc, char** argv) {
     android::base::InitLogging(argv, android::base::StderrLogger);
     if (argc > 1 && !strcmp(argv[1], "attach")) return attach();
@@ -114,6 +160,8 @@ int main(int argc, char** argv) {
     }
     if (argc > 1 && !strcmp(argv[1], "call")) return call(argc, argv);
     if (argc > 1 && !strcmp(argv[1], "scan")) return scan(argc, argv);
-    fprintf(stderr, "usage: %s call APN [4|6|46] [MUX] | attach | attach-type N | scan [MASK]\n", argv[0]);
+    if (argc > 1 && !strcmp(argv[1], "register")) return registerNetwork(argc, argv);
+    if (argc > 1 && !strcmp(argv[1], "serving")) return serving();
+    fprintf(stderr, "usage: %s call APN [4|6|46] [MUX] | attach | attach-type N | scan [MASK] | register MCC MNC RAT|auto | serving\n", argv[0]);
     return 2;
 }
