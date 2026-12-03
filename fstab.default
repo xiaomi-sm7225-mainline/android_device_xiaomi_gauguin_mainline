@@ -2,9 +2,10 @@
 # androidboot.fstab_suffix=default. /dev/block/by-name links come from
 # ueventd for the boot device found via androidboot.boot_part_uuid.
 #
-# Phase 1: software file-based encryption only. Upstream UFS ICE (inline
-# crypto) for sm6350 is unverified, so no inlinecrypt and no metadata
-# encryption yet.
+# Encryption as the official build, on the UFS inline crypto engine (ICE
+# v3.1.0), but with raw keys: there is no HWKM, so no wrappedkey_v0. File
+# contents and metadata (dm-default-key) go through ICE, file names are
+# encrypted in software. Changing these options needs a /data wipe.
 #
 #<src>                        <mnt_point>   <type> <mnt_flags>                                     <fs_mgr_flags>
 system                        /system       erofs  ro                                              wait,logical,first_stage_mount
@@ -12,7 +13,7 @@ system_ext                    /system_ext   erofs  ro                           
 product                       /product      erofs  ro                                              wait,logical,first_stage_mount
 vendor                        /vendor       erofs  ro                                              wait,logical,first_stage_mount
 /dev/block/by-name/metadata   /metadata     ext4   noatime,nosuid,nodev,discard                    wait,formattable,first_stage_mount,check
-/dev/block/by-name/userdata   /data         f2fs   noatime,nosuid,nodev,discard,reserve_root=32768 latemount,wait,check,formattable,fileencryption=aes-256-xts:aes-256-cts:v2,quota
+/dev/block/by-name/userdata   /data         f2fs   noatime,nosuid,nodev,discard,reserve_root=32768,inlinecrypt latemount,wait,check,formattable,fileencryption=aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized,metadata_encryption=aes-256-xts,keydirectory=/metadata/vold/metadata_encryption,quota
 /dev/block/by-name/misc       /misc         emmc   defaults                                        defaults
 /dev/block/zram0              none          swap   defaults                                        zramsize=50%
 /devices/platform/soc@0/a6f8800.usb/a600000.usb/xhci-hcd.*.auto* auto auto defaults voldmanaged=usbotg:auto
