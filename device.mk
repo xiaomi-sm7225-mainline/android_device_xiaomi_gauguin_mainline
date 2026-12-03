@@ -187,7 +187,8 @@ PRODUCT_COPY_FILES += \
     $(call find-copy-subdir-files,*,$(DEVICE_PATH)/ril/blobs/radio,$(TARGET_COPY_OUT_VENDOR)/radio) \
     frameworks/native/data/etc/android.hardware.telephony.gsm.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.telephony.gsm.xml
 
-# RIL properties, as the official build
+# RIL properties, as the official build, except display_mipi: with it, qcrild
+# waits forever for a vendor binder display service this build does not have
 PRODUCT_VENDOR_PROPERTIES += \
     persist.radio.multisim.config=dsds \
     persist.vendor.radio.apm_sim_not_pwdn=1 \
@@ -195,7 +196,7 @@ PRODUCT_VENDOR_PROPERTIES += \
     persist.vendor.radio.custom_ecc=1 \
     persist.vendor.radio.data_con_rprt=1 \
     persist.vendor.radio.data_ltd_sys_ind=1 \
-    persist.vendor.radio.display_mipi=true \
+    persist.vendor.radio.display_mipi=false \
     persist.vendor.radio.dynamic_sar=1 \
     persist.vendor.radio.enable_temp_dds=true \
     persist.vendor.radio.enableadvancedscan=true \
