@@ -79,7 +79,6 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.vulkan=freedreno \
     ro.hardware.gralloc=minigbm \
     ro.opengles.version=196610 \
-    ro.sf.lcd_density=440 \
     debug.hwui.renderer=skiagl
 
 PRODUCT_COPY_FILES += \
@@ -340,3 +339,8 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.audio.primary.alsa.headphones=0,1 \
     ro.vendor.audio.primary.alsa.mic=0,2 \
     ro.vendor.audio.primary.alsa.headset_mic=0,2
+
+# Recovery UI backlight (mainline backlight class device, not panel0-backlight)
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.recovery.ui.brightness_file=/sys/class/backlight/backlight/brightness \
+    ro.recovery.ui.max_brightness_file=/sys/class/backlight/backlight/max_brightness
