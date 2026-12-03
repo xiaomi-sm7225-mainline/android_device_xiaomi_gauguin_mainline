@@ -11,6 +11,9 @@
 #include <LocationAPIClientBase.h>
 #include <location_interface.h>
 
+#include "GnssPsds.h"
+#include "QmiLoc.h"
+
 namespace aidl::android::hardware::gnss {
 
 class Gnss;
@@ -97,6 +100,8 @@ class Gnss : public BnGnss {
     bool mReportSv = true;
     bool mReportNmea = true;
     std::shared_ptr<IGnssConfiguration> mConfiguration;
+    std::shared_ptr<GnssPsds> mPsds;
+    std::shared_ptr<QmiLoc> mQmi;
 };
 
 }  // namespace aidl::android::hardware::gnss

@@ -22,6 +22,8 @@ cc_binary {
     srcs: [
         "Gnss.cpp",
         "GnssConfiguration.cpp",
+        "GnssPsds.cpp",
+        "QmiLoc.cpp",
         "service.cpp",
     ],
     header_libs: [
@@ -36,6 +38,7 @@ cc_binary {
         "libdl",
         "libgps.utils",
         "liblocation_api",
+        "libloc_api_v02",
         "liblog",
         "libutils",
         "android.hardware.gnss-V2-ndk",

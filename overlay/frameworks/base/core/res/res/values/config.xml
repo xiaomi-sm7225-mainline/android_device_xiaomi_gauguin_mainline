@@ -8,4 +8,12 @@
          state (as the LineageOS common overlay; the AOSP default false only
          wakes on a long press). -->
     <bool name="config_supportLongPressPowerWhenNonInteractive">true</bool>
+    <!-- GNSS: XTRA (PSDS) files the framework downloads for the GNSS HAL to
+         inject; the names the official xtra-daemon uses for this modem
+         (GPS, GLONASS, BeiDou, Galileo, QZSS) -->
+    <string-array name="config_gnssParameters" translatable="false">
+        <item>LONGTERM_PSDS_SERVER_1=https://path1.xtracloud.net/xtra3grcej.bin</item>
+        <item>LONGTERM_PSDS_SERVER_2=https://path2.xtracloud.net/xtra3grcej.bin</item>
+        <item>LONGTERM_PSDS_SERVER_3=https://path3.xtracloud.net/xtra3grcej.bin</item>
+    </string-array>
 </resources>

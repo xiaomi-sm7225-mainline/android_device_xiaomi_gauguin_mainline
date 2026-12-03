@@ -8,7 +8,9 @@
 
 #include "Gnss.h"
 
+#include <algorithm>
 #include <sstream>
+#include <time.h>
 
 #include <android-base/logging.h>
 #include <gps_extended_c.h>
@@ -211,6 +213,13 @@ Gnss::Gnss() {
 
     mControlClient = new LocationAPIControlClient();
     mConfiguration = ndk::SharedRefBase::make<GnssConfiguration>(mControlClient);
+
+    // XTRA and network time go to the modem over a QMI LOC client of our own;
+    // the official build leaves them to the closed xtra-daemon
+    mQmi = std::make_shared<QmiLoc>([this] {
+        if (mPsds) mPsds->requestDownload();
+    });
+    mPsds = ndk::SharedRefBase::make<GnssPsds>(mQmi);
 }
 
 const GnssInterface* Gnss::gnssInterface() {
@@ -303,8 +312,15 @@ ndk::ScopedAStatus Gnss::stop() {
     return ndk::ScopedAStatus::ok();
 }
 
-ndk::ScopedAStatus Gnss::injectTime(int64_t, int64_t, int32_t) {
-    // The official service ignores it too: the modem keeps its own time
+ndk::ScopedAStatus Gnss::injectTime(int64_t timeMs, int64_t timeReferenceMs,
+                                    int32_t uncertaintyMs) {
+    // Network time (the official build has xtra-daemon inject NTP time); the
+    // reference is elapsedRealtime when timeMs was valid
+    struct timespec ts;
+    clock_gettime(CLOCK_BOOTTIME, &ts);  // elapsedRealtime
+    int64_t now = ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+    uint64_t utc = timeMs + (now - timeReferenceMs);
+    mQmi->injectUtcTime(utc, std::max(uncertaintyMs, 0));
     return ndk::ScopedAStatus::ok();
 }
 
@@ -507,8 +523,8 @@ ndk::ScopedAStatus Gnss::getExtensionGnssConfiguration(
 }
 
 ndk::ScopedAStatus Gnss::getExtensionPsds(std::shared_ptr<IGnssPsds>* _aidl_return) {
-    *_aidl_return = nullptr;
-    return unsupported();
+    *_aidl_return = mPsds;
+    return ndk::ScopedAStatus::ok();
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssBatching(std::shared_ptr<IGnssBatching>* _aidl_return) {
