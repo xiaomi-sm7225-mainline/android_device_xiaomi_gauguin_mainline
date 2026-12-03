@@ -3,8 +3,8 @@ Copies of linux-msm projects (BSD-3-Clause), unmodified:
   rmtfs: https://github.com/linux-msm/rmtfs b30a3eb38f9af283f18dbd3c7755653efc52c094 (2026-06-23)
   tqftpserv: https://github.com/linux-msm/tqftpserv eb4b9a04ff92d2753ededf32cc3b6ed287f6e29b (2026-10-27)
 
-rmtfs runs without -P: it serves EFS from image files in /data/vendor/rmtfs
-(copies of modemst1/modemst2/fsg/fsc), never from the real partitions.
+rmtfs runs with -P on the real modemst1/modemst2/fsg/fsc partitions, as the
+stock ROM does (backup in the project's backup/20261128).
 hexagonrpc: https://github.com/linux-msm/hexagonrpc @ da7a374 (Android.bp from upstream; tests/tools/chrecd omitted)
   local change: hexagonrpcd/rpcd_builder.c maps sensors/sns_reg_version (src/hexagonrpc commit 24bf9a5);
   local changes: writable sensors registry with -w (7ecb537), listener fetches >256 B inputs (1228362);

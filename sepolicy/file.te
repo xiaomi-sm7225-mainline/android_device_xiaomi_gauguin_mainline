@@ -12,7 +12,7 @@ type sysfs_rmtfs, fs_type, sysfs_type;
 type vendor_firmware_file, vendor_file_type, file_type;
 type hexagonrpcd_vendor_file, vendor_file_type, file_type;
 type hexagonrpcd_data_file, file_type, data_file_type;
-type rmtfs_data_file, file_type, data_file_type;
+type rmtfs_block_device, dev_type;
 type tqftpserv_data_file, file_type, data_file_type;
 type kmsglog_data_file, file_type, data_file_type;
 type kmsglog_metadata_file, file_type;
