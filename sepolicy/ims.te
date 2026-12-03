@@ -1,4 +1,4 @@
-# VoLTE probe: imsqmidaemon and imsdatadaemon (official blobs), after the
+# IMS daemons: imsqmidaemon and imsdatadaemon (official blobs), after the
 # legacy QTI policy (device/qcom/sepolicy_vndr legacy-um ims.te), minus the
 # qmuxd, netmgrd, cnd and wcnss parts this build does not have.
 type ims, domain;
@@ -16,5 +16,3 @@ get_prop(ims, hwservicemanager_prop)
 allow ims radio:fd use;
 hwbinder_use(ims)
 
-# Bring-up: see what else the daemons try, without blocking the probe
-permissive ims;

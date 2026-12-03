@@ -1,0 +1,25 @@
+# ims.apk (org.codeaurora.ims), the QTI ImsService, after the QTI policy
+# (device/qcom/sepolicy generic/private/qtelephony.te, vendor_qtelephony),
+# trimmed to what this build has: it talks to the modem's IMS stack through
+# qcrild's IImsRadio (hal_telephony).
+typeattribute qtelephony_app coredomain;
+app_domain(qtelephony_app)
+net_domain(qtelephony_app)
+binder_use(qtelephony_app)
+hwbinder_use(qtelephony_app)
+get_prop(qtelephony_app, hwservicemanager_prop)
+hal_client_domain(qtelephony_app, hal_telephony)
+
+allow qtelephony_app {
+    app_api_service
+    audioserver_service
+    radio_service
+    system_api_service
+}:service_manager find;
+
+# It first looks IImsRadio up as an AIDL service, which does not exist here,
+# then uses the HIDL one.
+dontaudit qtelephony_app default_android_service:service_manager find;
+# It also tries to read qcrild's vendor radio properties; those are
+# vendor-internal (not readable from a coredomain, and not nameable here),
+# so those denials stay.

@@ -1,0 +1,2 @@
+# ims.apk (org.codeaurora.ims), the QTI ImsService (see private/)
+type qtelephony_app, domain;
