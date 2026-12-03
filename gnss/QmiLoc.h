@@ -2,6 +2,7 @@
 // leaves to the closed xtra-daemon: XTRA injection and network time.
 #pragma once
 
+#include <atomic>
 #include <condition_variable>
 #include <functional>
 #include <mutex>
@@ -22,6 +23,7 @@ class QmiLoc {
 
   private:
     bool open();
+    void startOpener();
     // send and wait for the request's indication; returns its status
     bool sendAndWait(uint32_t id, const void* req, uint16_t partNum = 0);
 
@@ -39,6 +41,7 @@ class QmiLoc {
     uint32_t mWaitId = 0;
     bool mIndReceived = false;
     bool mHandleDead = false;
+    std::atomic<bool> mOpening = false;
     qmiLocStatusEnumT_v02 mIndStatus = eQMI_LOC_SUCCESS_V02;
     uint16_t mIndPart = 0;
 };

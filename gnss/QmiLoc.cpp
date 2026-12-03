@@ -2,6 +2,8 @@
 
 #include "QmiLoc.h"
 
+#include <thread>
+
 #include <algorithm>
 #include <chrono>
 #include <cstring>
@@ -13,13 +15,40 @@ namespace aidl::android::hardware::gnss {
 static constexpr auto kIndTimeout = std::chrono::seconds(5);
 
 QmiLoc::QmiLoc(std::function<void()> onXtraRequest) : mOnXtraRequest(std::move(onXtraRequest)) {
-    open();
+    // Never block the service start on the modem: locClientOpen() waits for
+    // the modem's LOC service without a timeout (e.g. modem not started)
+    startOpener();
 }
 
 QmiLoc::~QmiLoc() {
     if (mHandle) locClientClose(&mHandle);
 }
 
+void QmiLoc::startOpener() {
+    if (mOpening.exchange(true)) return;
+    std::thread([this] {
+        static const locClientCallbacksType cbs = {
+                .size = sizeof(locClientCallbacksType),
+                .eventIndCb = eventCb,
+                .respIndCb = respCb,
+                .errorCb = errorCb,
+        };
+        locClientHandleType handle = nullptr;
+        locClientStatusEnumType st = locClientOpen(
+                QMI_LOC_EVENT_MASK_INJECT_PREDICTED_ORBITS_REQ_V02, &cbs, &handle, this);
+        if (st != eLOC_CLIENT_SUCCESS) {
+            LOG(ERROR) << "locClientOpen failed: " << st;
+        } else {
+            LOG(INFO) << "QMI LOC client open";
+            std::lock_guard<std::mutex> lock(mMutex);
+            mHandle = handle;
+        }
+        mOpening = false;
+    }).detach();
+}
+
+// Called with mMutex held. Does not block: without a handle it starts the
+// background open and fails this request.
 bool QmiLoc::open() {
     bool dead;
     {
@@ -30,20 +59,9 @@ bool QmiLoc::open() {
     if (dead && mHandle) locClientClose(&mHandle);
     if (mHandle) return true;
 
-    static const locClientCallbacksType cbs = {
-            .size = sizeof(locClientCallbacksType),
-            .eventIndCb = eventCb,
-            .respIndCb = respCb,
-            .errorCb = errorCb,
-    };
-    locClientStatusEnumType st = locClientOpen(QMI_LOC_EVENT_MASK_INJECT_PREDICTED_ORBITS_REQ_V02,
-                                               &cbs, &mHandle, this);
-    if (st != eLOC_CLIENT_SUCCESS) {
-        LOG(ERROR) << "locClientOpen failed: " << st;
-        mHandle = nullptr;
-        return false;
-    }
-    return true;
+    LOG(WARNING) << "modem LOC service not connected (yet)";
+    startOpener();
+    return false;
 }
 
 void QmiLoc::eventCb(locClientHandleType, uint32_t id, const locClientEventIndUnionType,
