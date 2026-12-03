@@ -1,0 +1,8 @@
+# Mobile data HAL (radio-data/): QMI over QRTR to the modem, rmnet links on
+# the IPA netdev over rtnetlink, IPA endpoint IDs and offload from sysfs
+allow hal_radio_default self:qipcrtr_socket create_socket_perms_no_ioctl;
+allow hal_radio_default self:netlink_route_socket { create_socket_perms_no_ioctl nlmsg_read nlmsg_write };
+allow hal_radio_default self:capability net_admin;
+
+allow hal_radio_default sysfs_ipa:dir r_dir_perms;
+allow hal_radio_default sysfs_ipa:file r_file_perms;

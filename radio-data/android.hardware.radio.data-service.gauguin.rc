@@ -1,0 +1,5 @@
+service vendor.radio-data /vendor/bin/hw/android.hardware.radio.data-service.gauguin
+    class hal
+    user radio
+    group radio inet
+    capabilities NET_ADMIN

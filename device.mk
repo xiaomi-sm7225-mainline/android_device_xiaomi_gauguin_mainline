@@ -219,6 +219,11 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.radio.features_common=3 \
     telephony.lteOnCdmaDevice=1
 
+# Mobile data: own AIDL IRadioData HAL (radio-data/) on the upstream IPA +
+# rmnet path; the framework uses it for data and qcrild for the rest
+PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/radio-data
+PRODUCT_PACKAGES += android.hardware.radio.data-service.gauguin
+
 # adb over the configfs gadget (init.gauguin.usb.rc)
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.adb.nonblocking_ffs=0 \

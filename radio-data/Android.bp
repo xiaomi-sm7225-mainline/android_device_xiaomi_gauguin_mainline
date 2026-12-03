@@ -1,0 +1,54 @@
+//
+// Mobile data (AIDL android.hardware.radio.data IRadioData) for a QRTR modem
+// with the upstream IPA + rmnet data path: QMI WDS/WDA/DPM over QRTR, as
+// ModemManager does. The rest of the radio stays with qcrild (ril/); the
+// framework picks the HAL per radio service.
+//
+
+soong_namespace {
+    imports: [
+        // libqrtr
+        "device/xiaomi/gauguin_mainline/qcom",
+    ],
+}
+
+cc_defaults {
+    name: "radio_data_gauguin_defaults",
+    vendor: true,
+    srcs: [
+        "DataCall.cpp",
+        "Qmi.cpp",
+        "Rmnet.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "liblog",
+    ],
+    static_libs: ["libqrtr"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}
+
+cc_binary {
+    name: "radio-data-test",
+    defaults: ["radio_data_gauguin_defaults"],
+    srcs: ["test.cpp"],
+}
+
+cc_binary {
+    name: "android.hardware.radio.data-service.gauguin",
+    defaults: ["radio_data_gauguin_defaults"],
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.radio.data-service.gauguin.rc"],
+    vintf_fragments: ["android.hardware.radio.data-service.gauguin.xml"],
+    srcs: [
+        "RadioData.cpp",
+        "service.cpp",
+    ],
+    shared_libs: [
+        "libbinder_ndk",
+        "android.hardware.radio.data-V4-ndk",
+    ],
+}

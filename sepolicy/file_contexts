@@ -73,3 +73,6 @@
 /data/vendor/radio(/.*)?                                        u:object_r:vendor_radio_data_file:s0
 /data/vendor/modem_config(/.*)?                                 u:object_r:vendor_radio_data_file:s0
 /dev/socket/qmux_radio(/.*)?                                    u:object_r:vendor_qmux_radio_socket:s0
+
+# Mobile data HAL
+/vendor/bin/hw/android\.hardware\.radio\.data-service\.gauguin u:object_r:hal_radio_default_exec:s0
