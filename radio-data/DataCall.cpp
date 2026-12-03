@@ -24,6 +24,7 @@ constexpr uint16_t kDpmOpenPort = 0x0020;
 constexpr uint32_t kServiceNas = 0x03;
 constexpr uint16_t kNasGetServingSystem = 0x0024;
 constexpr uint8_t kNasRoamingHome = 0x01;
+constexpr uint8_t kNasRegistered = 0x01;
 // WDA
 constexpr uint16_t kWdaSetDataFormat = 0x0020;
 // WDS
@@ -33,6 +34,11 @@ constexpr uint16_t kWdsPacketServiceStatus = 0x0022;
 constexpr uint16_t kWdsGetCurrentSettings = 0x002d;
 constexpr uint16_t kWdsSetIpFamily = 0x004d;
 constexpr uint16_t kWdsBindMuxDataPort = 0x00a2;
+constexpr uint16_t kWdsModifyProfile = 0x0028;
+constexpr uint16_t kWdsGetProfileSettings = 0x002b;
+constexpr uint16_t kWdsGetDefaultProfileNumber = 0x0049;
+constexpr uint16_t kWdsGetLteAttachPdnList = 0x0094;
+constexpr uint8_t kProfileType3gpp = 0;
 
 // Data endpoint of the IPA on QRTR modems: embedded, interface 1
 constexpr uint32_t kEndpointEmbedded = 4;
@@ -109,14 +115,106 @@ bool Modem::setup() {
     return true;
 }
 
-bool Modem::isRoaming() {
+std::optional<bool> Modem::isRoaming() {
     qmi::Client nas(kServiceNas);
-    if (!nas.connect(seconds(5))) return false;
+    if (!nas.connect(seconds(5))) return std::nullopt;
     auto r = nas.request(kNasGetServingSystem, qmi::Builder());
-    if (!r || !r->ok()) return false;
+    if (!r || !r->ok()) return std::nullopt;
+    // Serving system: u8 registration state (1 = registered), ...
+    auto ss = r->tlvs.get(0x01);
+    if (!ss || ss->empty() || (*ss)[0] != kNasRegistered) return std::nullopt;
     // 0 = roaming, 1 = home, others: operator-defined roaming indications
     auto ind = r->tlvs.u8(0x10);
     return ind && *ind != kNasRoamingHome;
+}
+
+std::optional<Profile> Modem::attachProfile() {
+    qmi::Client wds(qmi::kServiceWds);
+    if (!wds.connect(seconds(5))) return std::nullopt;
+
+    // The first entry of the LTE attach PDN list; else the default profile
+    int index = -1;
+    auto r = wds.request(kWdsGetLteAttachPdnList, qmi::Builder());
+    if (r && r->ok()) {
+        auto l = r->tlvs.get(0x10);  // u8 count, u16 profile IDs
+        if (l && l->size() >= 3 && (*l)[0] > 0) index = (*l)[1] | ((*l)[2] << 8);
+    }
+    if (index < 0) {
+        std::vector<uint8_t> type;
+        qmi::putU8(type, kProfileType3gpp);
+        qmi::putU8(type, 0);  // family: embedded
+        r = wds.request(kWdsGetDefaultProfileNumber, qmi::Builder().bytes(0x01, type));
+        if (!r || !r->ok()) {
+            LOG(ERROR) << "no attach or default profile";
+            return std::nullopt;
+        }
+        index = r->tlvs.u8(0x01).value_or(1);
+    }
+
+    std::vector<uint8_t> id;
+    qmi::putU8(id, kProfileType3gpp);
+    qmi::putU8(id, index);
+    r = wds.request(kWdsGetProfileSettings, qmi::Builder().bytes(0x01, id));
+    if (!r || !r->ok()) {
+        LOG(ERROR) << "WDS Get Profile Settings " << index << ": error 0x" << std::hex
+                   << (r ? r->error : 0xffff);
+        return std::nullopt;
+    }
+    Profile p;
+    p.index = index;
+    p.name = r->tlvs.string(0x10).value_or("");
+    p.pdpType = r->tlvs.u8(0x11).value_or(0);
+    p.apn = r->tlvs.string(0x14).value_or("");
+    p.user = r->tlvs.string(0x1b).value_or("");
+    p.password = r->tlvs.string(0x1c).value_or("");
+    p.auth = r->tlvs.u8(0x1d).value_or(0);
+    return p;
+}
+
+bool Modem::setAttachProfile(const Profile& want) {
+    auto cur = attachProfile();
+    if (!cur) return false;
+    if (cur->apn == want.apn && cur->pdpType == want.pdpType && cur->auth == want.auth &&
+        cur->user == want.user && cur->password == want.password) {
+        LOG(INFO) << "attach profile " << cur->index << " already '" << want.apn << "' type "
+                  << want.pdpType;
+        return true;
+    }
+    qmi::Client wds(qmi::kServiceWds);
+    if (!wds.connect(seconds(5))) return false;
+    std::vector<uint8_t> id;
+    qmi::putU8(id, kProfileType3gpp);
+    qmi::putU8(id, cur->index);
+    auto r = wds.request(kWdsModifyProfile, qmi::Builder()
+                                                    .bytes(0x01, id)
+                                                    .u8(0x11, want.pdpType)
+                                                    .string(0x14, want.apn)
+                                                    .string(0x1b, want.user)
+                                                    .string(0x1c, want.password)
+                                                    .u8(0x1d, want.auth));
+    if (!r || !r->ok()) {
+        LOG(ERROR) << "WDS Modify Profile " << cur->index << ": error 0x" << std::hex
+                   << (r ? r->error : 0xffff);
+        return false;
+    }
+    LOG(INFO) << "attach profile " << cur->index << ": '" << cur->apn << "' type "
+              << cur->pdpType << " -> '" << want.apn << "' type " << want.pdpType;
+    return true;
+}
+
+bool Modem::setAttachPdpType(int pdpType) {
+    auto cur = attachProfile();
+    if (!cur) return false;
+    qmi::Client wds(qmi::kServiceWds);
+    if (!wds.connect(seconds(5))) return false;
+    std::vector<uint8_t> id;
+    qmi::putU8(id, kProfileType3gpp);
+    qmi::putU8(id, cur->index);
+    auto r = wds.request(kWdsModifyProfile, qmi::Builder().bytes(0x01, id).u8(0x11, pdpType));
+    if (!r || !r->ok()) return false;
+    LOG(INFO) << "attach profile " << cur->index << " PDP type " << cur->pdpType << " -> "
+              << pdpType;
+    return true;
 }
 
 void Modem::invalidate() {
@@ -241,7 +339,8 @@ bool Call::start(const CallParams& p, int* qmiCallEnd, int* verboseType, int* ve
             mWds6 = std::move(c);
             mV6 = s;
             any = true;
-        } else if (!any) {
+        } else if (!any && !*verboseType && !*qmiCallEnd) {
+            // Keep the IPv4 reason if both failed
             *qmiCallEnd = e;
             *verboseType = vt;
             *verboseReason = vr;

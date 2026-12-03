@@ -56,6 +56,9 @@ class RadioData : public BnRadioData {
 
     void doSetupDataCall(int32_t serial, DataProfileInfo profile, DataRequestReason reason);
     void doDeactivate(int32_t serial, int32_t cid);
+    void doSetInitialAttachApn(int32_t serial, DataProfileInfo info);
+    std::optional<PdpProtocolType> protocolFor(const DataProfileInfo& profile);
+    bool applyAttachApn();
     void onCallLost(int32_t cid);
 
     std::vector<SetupDataCallResult> callList();
@@ -77,6 +80,8 @@ class RadioData : public BnRadioData {
     // Worker thread only
     std::map<int32_t, std::unique_ptr<gauguin::data::Call>> mCalls;
     std::map<int32_t, PdpProtocolType> mCallTypes;
+    // The framework's attach APN; applied once the roaming state is known
+    std::optional<DataProfileInfo> mAttachApn;
 
     std::mutex mQueueLock;
     std::condition_variable mQueueCond;

@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -44,6 +45,17 @@ struct CallParams {
 
 class Call;
 
+// A 3GPP profile in the modem; pdpType as QMI: 0 IPv4, 2 IPv6, 3 IPv4v6
+struct Profile {
+    int index = 0;
+    std::string name;
+    std::string apn;
+    int pdpType = 0;
+    int auth = 0;
+    std::string user;
+    std::string password;
+};
+
 // Modem-wide data path setup; redone after a modem restart
 class Modem {
   public:
@@ -51,8 +63,15 @@ class Modem {
 
     bool setup();
     void invalidate();
-    // From the modem's serving system (NAS); false if unknown
-    bool isRoaming();
+    // From the modem's serving system (NAS); nullopt while not registered
+    std::optional<bool> isRoaming();
+    // The profile the modem attaches to LTE with
+    std::optional<Profile> attachProfile();
+    // Changes the attach profile if it differs; applied at the next attach.
+    // The modem keeps its profiles in its EFS.
+    bool setAttachProfile(const Profile& p);
+    // Bring-up: changes only the PDP type of the attach profile
+    bool setAttachPdpType(int pdpType);
     uint32_t rmnetFlags() const { return mRmnetFlags; }
     unsigned linkMtu() const { return mLinkMtu; }
 

@@ -136,9 +136,9 @@ void RadioData::doSetupDataCall(int32_t serial, DataProfileInfo profile,
         return;
     }
 
-    bool roaming = mModem.isRoaming();
-    PdpProtocolType type = roaming ? profile.roamingProtocol : profile.protocol;
-    LOG(INFO) << (roaming ? "roaming" : "home") << ", protocol " << toString(type);
+    // Registered by now; also bring the attach profile in line with roaming
+    applyAttachApn();
+    PdpProtocolType type = protocolFor(profile).value_or(profile.protocol);
     CallParams p;
     p.apn = profile.apn;
     // ApnAuthType and the QMI auth bitmask share their values
@@ -274,13 +274,66 @@ ndk::ScopedAStatus RadioData::setDataProfile(int32_t serial,
     return ndk::ScopedAStatus::ok();
 }
 
-// The modem attaches with its own default profile; not changed yet
+// The APN's protocol at home, its roaming protocol when roaming; nullopt
+// while the modem is not registered (roaming state unknown)
+std::optional<PdpProtocolType> RadioData::protocolFor(const DataProfileInfo& profile) {
+    auto roaming = mModem.isRoaming();
+    if (!roaming) {
+        LOG(INFO) << "not registered, roaming state unknown";
+        return std::nullopt;
+    }
+    PdpProtocolType type = *roaming ? profile.roamingProtocol : profile.protocol;
+    LOG(INFO) << (*roaming ? "roaming" : "home") << ", protocol " << toString(type);
+    return type;
+}
+
 ndk::ScopedAStatus RadioData::setInitialAttachApn(int32_t serial,
                                                   const std::optional<DataProfileInfo>& info) {
-    LOG(INFO) << "setInitialAttachApn '" << (info ? info->apn : "") << "' (not applied)";
+    LOG(INFO) << "setInitialAttachApn '" << (info ? info->apn : "") << "'";
+    if (!info) {
+        respond(serial, RadioError::NONE,
+                [](auto& r, auto& i) { r->setInitialAttachApnResponse(i); });
+        return ndk::ScopedAStatus::ok();
+    }
+    post([this, serial, info = *info] { doSetInitialAttachApn(serial, info); });
+    return ndk::ScopedAStatus::ok();
+}
+
+// Into the modem's LTE attach profile (in its EFS); used at the next attach.
+// Deferred until the modem is registered, since the protocol depends on
+// roaming; rechecked at each data call setup, written only on a change.
+void RadioData::doSetInitialAttachApn(int32_t serial, DataProfileInfo info) {
+    mAttachApn = info;
+    applyAttachApn();
     respond(serial, RadioError::NONE,
             [](auto& r, auto& i) { r->setInitialAttachApnResponse(i); });
-    return ndk::ScopedAStatus::ok();
+}
+
+bool RadioData::applyAttachApn() {
+    if (!mAttachApn) return true;
+    auto type = protocolFor(*mAttachApn);
+    if (!type) return false;
+    gauguin::data::Profile p;
+    p.apn = mAttachApn->apn;
+    switch (*type) {
+        case PdpProtocolType::IP:
+            p.pdpType = 0;
+            break;
+        case PdpProtocolType::IPV6:
+            p.pdpType = 2;
+            break;
+        case PdpProtocolType::IPV4V6:
+            p.pdpType = 3;
+            break;
+        default:
+            LOG(ERROR) << "attach APN protocol " << toString(*type) << " not supported";
+            return false;
+    }
+    // ApnAuthType and the QMI auth bitmask share their values
+    p.auth = static_cast<int>(mAttachApn->authType);
+    p.user = mAttachApn->user;
+    p.password = mAttachApn->password;
+    return mModem.setAttachProfile(p);
 }
 
 ndk::ScopedAStatus RadioData::setDataThrottling(int32_t serial, DataThrottlingAction,
