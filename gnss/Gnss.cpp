@@ -508,33 +508,34 @@ ndk::ScopedAStatus Gnss::getExtensionGnssConfiguration(
 
 ndk::ScopedAStatus Gnss::getExtensionPsds(std::shared_ptr<IGnssPsds>* _aidl_return) {
     *_aidl_return = nullptr;
-    return ndk::ScopedAStatus::ok();
+    return unsupported();
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssBatching(std::shared_ptr<IGnssBatching>* _aidl_return) {
     *_aidl_return = nullptr;
-    return ndk::ScopedAStatus::ok();
+    return unsupported();
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssGeofence(std::shared_ptr<IGnssGeofence>* _aidl_return) {
     *_aidl_return = nullptr;
-    return ndk::ScopedAStatus::ok();
+    return unsupported();
 }
 
 ndk::ScopedAStatus Gnss::getExtensionGnssNavigationMessage(
         std::shared_ptr<IGnssNavigationMessageInterface>* _aidl_return) {
     *_aidl_return = nullptr;
-    return ndk::ScopedAStatus::ok();
+    return unsupported();
 }
 
 ndk::ScopedAStatus Gnss::getExtensionMeasurementCorrections(
         std::shared_ptr<measurement_corrections::IMeasurementCorrectionsInterface>*
                 _aidl_return) {
     *_aidl_return = nullptr;
-    return ndk::ScopedAStatus::ok();
+    return unsupported();
 }
 
-// Non-nullable extensions this service doesn't implement
+// Extensions this service doesn't implement: the framework only checks the
+// status (GnssPsdsAidl & co. would dereference a null binder), so fail them
 ndk::ScopedAStatus Gnss::getExtensionGnssMeasurement(
         std::shared_ptr<IGnssMeasurementInterface>*) {
     return unsupported();
