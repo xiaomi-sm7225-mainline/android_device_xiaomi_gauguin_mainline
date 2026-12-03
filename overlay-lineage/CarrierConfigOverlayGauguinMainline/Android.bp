@@ -5,4 +5,8 @@
 runtime_resource_overlay {
     name: "CarrierConfigOverlayGauguinMainline",
     vendor: true,
+    // Keep res/xml/vendor.xml attribute values as written: CarrierConfig
+    // compares mcc/mnc as strings, and compiled values lose leading zeros
+    // (mnc="03" became 3 and matched nothing). As CarrierConfig itself.
+    aaptflags: ["--keep-raw-values"],
 }
