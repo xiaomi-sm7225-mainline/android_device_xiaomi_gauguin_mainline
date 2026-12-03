@@ -15,6 +15,7 @@
  *                                             5 UMTS, 8 LTE)
  *   radio-data-test register auto             back to automatic selection
  *   radio-data-test serving                   registration, CS/PS attach states
+ *   radio-data-test sysinfo                   LTE/IMS voice support from the network
  */
 #include <android-base/logging.h>
 #include <csignal>
@@ -150,6 +151,20 @@ static int serving() {
     return 0;
 }
 
+// NAS Get System Info (0x4D): 0x21 LTE voice support, 0x29 IMS voice support
+// (VoPS), 0x2A LTE voice domain (0 none, 1 IMS, 2 1X, 3 3GPP CS)
+static int sysinfo() {
+    qmi::Client nas(0x03);
+    if (!nas.connect(std::chrono::seconds(5))) return 1;
+    auto r = nas.request(0x004D, qmi::Builder());
+    if (!r || !r->ok()) return 1;
+    auto p8 = [&](uint8_t t) { auto v = r->tlvs.u8(t); return v ? int(*v) : -1; };
+    auto v32 = r->tlvs.u32(0x2A);
+    printf("lte-voice-support %d ims-voice-support %d lte-voice-domain %d\n", p8(0x21), p8(0x29),
+           v32 ? int(*v32) : -1);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     android::base::InitLogging(argv, android::base::StderrLogger);
     if (argc > 1 && !strcmp(argv[1], "attach")) return attach();
@@ -162,6 +177,7 @@ int main(int argc, char** argv) {
     if (argc > 1 && !strcmp(argv[1], "scan")) return scan(argc, argv);
     if (argc > 1 && !strcmp(argv[1], "register")) return registerNetwork(argc, argv);
     if (argc > 1 && !strcmp(argv[1], "serving")) return serving();
-    fprintf(stderr, "usage: %s call APN [4|6|46] [MUX] | attach | attach-type N | scan [MASK] | register MCC MNC RAT|auto | serving\n", argv[0]);
+    if (argc > 1 && !strcmp(argv[1], "sysinfo")) return sysinfo();
+    fprintf(stderr, "usage: %s call APN [4|6|46] [MUX] | attach | attach-type N | scan [MASK] | register MCC MNC RAT|auto | serving | sysinfo\n", argv[0]);
     return 2;
 }
