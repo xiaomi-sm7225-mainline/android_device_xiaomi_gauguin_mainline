@@ -1,0 +1,78 @@
+//
+// AIDL GNSS HAL for gauguin on a mainline kernel: a thin android.hardware.gnss
+// (V2) service on top of the QTI location stack the official device builds
+// (device/xiaomi/gauguin/gps, LocationAPI client, matched to the FP4 location
+// blobs), which reaches the modem's QMI LOC service over QRTR through the
+// closed libloc_api_v02. That tree only has a HIDL 2.1 service, which FCM
+// 202504 no longer accepts.
+//
+
+soong_namespace {
+    imports: [
+        "device/xiaomi/gauguin_mainline/sensors",
+        "device/xiaomi/gauguin",
+    ],
+}
+
+cc_binary {
+    name: "android.hardware.gnss-service.gauguin",
+    relative_install_path: "hw",
+    init_rc: ["android.hardware.gnss-service.gauguin.rc"],
+    vintf_fragments: ["android.hardware.gnss-service.gauguin.xml"],
+    srcs: [
+        "Gnss.cpp",
+        "GnssConfiguration.cpp",
+        "service.cpp",
+    ],
+    header_libs: [
+        "libgps.utils_headers",
+        "libloc_core_headers",
+        "libloc_pla_headers",
+        "liblocation_api_headers",
+    ],
+    shared_libs: [
+        "libbase",
+        "libbinder_ndk",
+        "libdl",
+        "libgps.utils",
+        "liblocation_api",
+        "liblog",
+        "libutils",
+        "android.hardware.gnss-V2-ndk",
+    ],
+    required: [
+        // dlopen()ed by liblocation_api / libloc_core
+        "libgnss",
+        "libloc_api_v02",
+        "flp.conf",
+        "gnss_antenna_info.conf",
+        "gps.conf",
+        "izat.conf",
+        "sap.conf",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-unused-parameter",
+    ],
+    vendor: true,
+}
+
+// QMI LOC client from the stock vendor (same file as vendor/xiaomi/gauguin),
+// dlopen()ed by libloc_core. Staged by scripts/aosp-prebuilts.sh.
+cc_prebuilt_library_shared {
+    name: "libloc_api_v02",
+    srcs: ["blobs/libloc_api_v02.so"],
+    shared_libs: [
+        "libcutils",
+        "libgps.utils",
+        "libloc_core",
+        "liblog",
+        "libqmi_cci",
+        "libqmi_common_so",
+        "libutils",
+    ],
+    compile_multilib: "64",
+    ignore_max_page_size: true,
+    vendor: true,
+}

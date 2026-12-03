@@ -1,0 +1,5 @@
+# Same identity as the official android.hardware.gnss@2.1-service-qti
+service vendor.gnss-gauguin /vendor/bin/hw/android.hardware.gnss-service.gauguin
+    class hal
+    user gps
+    group system gps radio

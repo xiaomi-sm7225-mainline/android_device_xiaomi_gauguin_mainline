@@ -45,3 +45,11 @@ dontaudit hal_sensors_default mnt_vendor_file:dir search;
 # sensors.ssc reads persist.sensor.sardisable (unset: SAR algorithm on); the
 # name is outside the vendor namespace and cannot be labeled here
 dontaudit hal_sensors_default default_prop:file read;
+
+# GNSS: QTI location stack, QMI LOC to the modem over QRTR
+allow hal_gnss_default self:qipcrtr_socket create_socket_perms_no_ioctl;
+allow hal_gnss_default vendor_location_data_file:dir create_dir_perms;
+allow hal_gnss_default vendor_location_data_file:file create_file_perms;
+allow hal_gnss_default vendor_location_socket:dir rw_dir_perms;
+allow hal_gnss_default vendor_location_socket:sock_file create_file_perms;
+allow hal_gnss_default self:unix_dgram_socket create_socket_perms_no_ioctl;

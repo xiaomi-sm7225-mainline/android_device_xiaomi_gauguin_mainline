@@ -138,6 +138,19 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.sensor.stepcounter.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepcounter.xml \
     frameworks/native/data/etc/android.hardware.sensor.stepdetector.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepdetector.xml
 
+# GNSS: our AIDL service (gnss/) over the official build's QTI location stack
+# (device/xiaomi/gauguin/gps) and its FP4 QMI LOC client blob; the modem
+# provides QMI LOC (service 16) over QRTR. The QTI tree's HIDL 2.1 service is
+# not allowed at our FCM level.
+# device/xiaomi/gauguin: for the official gps tree (libgnss, gps.conf, ...);
+# only modules named here or required by ours get installed.
+PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/gnss device/xiaomi/gauguin
+PRODUCT_PACKAGES += \
+    android.hardware.gnss-service.gauguin
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.location.gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.location.gps.xml
+
 # adb over the configfs gadget (init.gauguin.usb.rc)
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.adb.nonblocking_ffs=0 \

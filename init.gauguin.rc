@@ -17,6 +17,9 @@ on post-fs-data
     mkdir /data/vendor 0771 root root encryption=Require
     # Writable sensors registry, served by hexagonrpcd -w (seeded from vendor)
     mkdir /data/vendor/sensors 0770 system system
+    # QTI location stack (GNSS HAL): logs/config and its IPC sockets, as official
+    mkdir /data/vendor/location 0770 gps gps
+    mkdir /dev/socket/location 0770 gps gps
 
 on boot
     # Touch firmware and GPU firmware are loaded by the kernel from /vendor/firmware

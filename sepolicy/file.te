@@ -28,3 +28,7 @@ type sysfs_touch_wakeup, fs_type, sysfs_type;
 type sysfs_charge_behaviour, fs_type, sysfs_type;
 # ADSP QRTR channel wakeup switch (adsp-start.sh enables it)
 type sysfs_qrtr_wakeup, fs_type, sysfs_type;
+
+# QTI location stack (GNSS HAL)
+type vendor_location_data_file, file_type, data_file_type;
+type vendor_location_socket, file_type, dev_type;
