@@ -51,12 +51,14 @@ PRODUCT_COPY_FILES += \
     frameworks/base/data/keyboards/Generic.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/gauguin.kl
 
 # Firmware (vendor blobs, generated into prebuilts/firmware, not committed):
-# GPU (Adreno 619 sqe/gmu/zap) and touch (NT36672C, Tianma panel)
+# GPU (Adreno 619 sqe/gmu/zap), touch (NT36672C, Tianma panel) and haptics
+# waveforms (AW8624 SRAM image)
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/a630_sqe.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/a630_sqe.fw \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/a619_gmu.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/a619_gmu.bin \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/a615_zap.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/a615_zap.mbn \
-    $(DEVICE_PATH)/prebuilts/firmware/novatek_nt36672c_j17_fw01.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/novatek_nt36672c_j17_fw01.bin
+    $(DEVICE_PATH)/prebuilts/firmware/novatek_nt36672c_j17_fw01.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/novatek_nt36672c_j17_fw01.bin \
+    $(DEVICE_PATH)/prebuilts/firmware/aw8624_haptic.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/aw8624_haptic.bin
 
 # Graphics: Mesa freedreno/turnip (graphics/Android.bp), drm_hwcomposer, minigbm
 $(call soong_config_set,minigbm,platform,msm)

@@ -48,11 +48,14 @@ class Vibrator : public BnVibrator {
 
   private:
     int play(int32_t timeoutMs);
+    int playWave(int16_t wave, int16_t magnitude);
     int stop();
 
     std::mutex mLock;
     ::android::base::unique_fd mFd;
-    int16_t mEffectId = -1;
+    int16_t mEffectId = -1;     /* FF_RUMBLE, on() */
+    int16_t mWaveEffectId = -1; /* FF_PERIODIC, perform() */
+    int16_t mLastId = -1;       /* effect last started, for off() */
 };
 
 }  // namespace aidl::android::hardware::vibrator
