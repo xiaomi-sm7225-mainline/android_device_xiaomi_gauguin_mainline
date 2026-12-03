@@ -340,7 +340,6 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.audio.primary.alsa.mic=0,2 \
     ro.vendor.audio.primary.alsa.headset_mic=0,2
 
-# Recovery UI backlight (mainline backlight class device, not panel0-backlight)
-PRODUCT_VENDOR_PROPERTIES += \
-    ro.recovery.ui.brightness_file=/sys/class/backlight/backlight/brightness \
-    ro.recovery.ui.max_brightness_file=/sys/class/backlight/backlight/max_brightness
+# Recovery UI backlight (set from the recovery-only init script)
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/init.recovery.gauguin.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.gauguin.rc

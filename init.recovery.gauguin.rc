@@ -1,0 +1,5 @@
+# Recovery only: the UI backlight is the mainline backlight class device
+# (not panel0-backlight); in Android vendor_init may not set these.
+on init
+    setprop ro.recovery.ui.brightness_file /sys/class/backlight/backlight/brightness
+    setprop ro.recovery.ui.max_brightness_file /sys/class/backlight/backlight/max_brightness
