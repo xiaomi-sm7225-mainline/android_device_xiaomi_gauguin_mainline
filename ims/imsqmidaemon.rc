@@ -1,0 +1,7 @@
+# The official rc (as in the stock vendor), without the vendor_qti_diag group,
+# which this build does not define.
+service vendor.imsqmidaemon /vendor/bin/imsqmidaemon
+    class main
+    user radio
+    socket ims_qmid stream 0660 system radio
+    group radio log

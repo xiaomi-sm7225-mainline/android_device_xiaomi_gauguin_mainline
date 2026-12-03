@@ -76,3 +76,9 @@
 
 # Mobile data HAL
 /vendor/bin/hw/android\.hardware\.radio\.data-service\.gauguin u:object_r:hal_radio_default_exec:s0
+
+# VoLTE probe: IMS daemons (ims.te)
+/vendor/bin/imsdatadaemon                     u:object_r:ims_exec:s0
+/vendor/bin/imsqmidaemon                      u:object_r:ims_exec:s0
+/dev/socket/ims_qmid                          u:object_r:ims_socket:s0
+/dev/socket/ims_datad                         u:object_r:ims_socket:s0

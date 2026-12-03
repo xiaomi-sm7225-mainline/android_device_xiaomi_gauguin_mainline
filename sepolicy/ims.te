@@ -1,0 +1,20 @@
+# VoLTE probe: imsqmidaemon and imsdatadaemon (official blobs), after the
+# legacy QTI policy (device/qcom/sepolicy_vndr legacy-um ims.te), minus the
+# qmuxd, netmgrd, cnd and wcnss parts this build does not have.
+type ims, domain;
+type ims_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(ims)
+net_domain(ims)
+
+allow ims self:capability net_bind_service;
+allow ims self:{ netlink_socket socket netlink_generic_socket qipcrtr_socket } create_socket_perms_no_ioctl;
+allow ims self:udp_socket ioctl;
+allowxperm ims self:udp_socket ioctl priv_sock_ioctls;
+
+set_prop(ims, vendor_ims_prop)
+get_prop(ims, hwservicemanager_prop)
+allow ims radio:fd use;
+hwbinder_use(ims)
+
+# Bring-up: see what else the daemons try, without blocking the probe
+permissive ims;
