@@ -20,3 +20,9 @@ hardware/interfaces/0003-audio-aidl-default-accept-analog-wired-devices-in-th.pa
 hardware/interfaces/0004-audio-aidl-default-switch-the-ALSA-device-of-an-acti.patch
     Without it unplugging headphones during playback leaves the speaker
     silent until the next standby.
+hardware/interfaces/0005-audio-aidl-default-accept-device-to-device-patches.patch
+    Without it every hardware call bridge (Telephony Rx -> earpiece) is
+    rejected (-38) and calls have no audio routing.
+hardware/interfaces/0006-audio-aidl-default-publish-the-call-routing-of-the-p.patch
+    The HAL publishes the call's devices in vendor.audio.primary.call /
+    out_device / in_device; init starts the q6voice path (vendor.voicecall).

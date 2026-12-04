@@ -105,6 +105,32 @@ on property:vendor.audio.primary.in_device=mic
 on property:vendor.audio.primary.in_device=headset
     start vendor.audio-route-headset-mic
 
+# Call audio: the DSP voice path (q6voice VoiceMMode1) while the audio HAL
+# bridges a call in hardware. The HAL publishes the call's output device in
+# vendor.audio.primary.call and, as for streams, out_device/in_device for the
+# amplifier and microphone switches above. The kernel has no voice route to
+# the headset (RX codec DMA) yet: such calls use the earpiece.
+service vendor.voicecall /vendor/bin/voicehold -D 0 -d 3 \
+        -m "VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3" \
+        -m "TERT_MI2S_RX Voice Mixer VoiceMMode1"
+    user root
+    group audio
+    oneshot
+    disabled
+
+on property:vendor.audio.primary.call=earpiece
+    start vendor.voicecall
+
+on property:vendor.audio.primary.call=speaker
+    start vendor.voicecall
+
+on property:vendor.audio.primary.call=headset
+    setprop vendor.audio.primary.out_device earpiece
+    start vendor.voicecall
+
+on property:vendor.audio.primary.call=off
+    stop vendor.voicecall
+
 # BRINGUP: kernel log of each boot in /data/vendor/kmsg (see the script)
 service vendor.kmsg-logger /vendor/bin/kmsg-logger.sh
     user root

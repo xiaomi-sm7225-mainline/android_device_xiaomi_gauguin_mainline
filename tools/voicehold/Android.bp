@@ -1,0 +1,10 @@
+// Runs the q6voice path of a call (see voicehold.c); started by init
+cc_binary {
+    name: "voicehold",
+    vendor: true,
+    srcs: ["voicehold.c"],
+    shared_libs: [
+        "liblog",
+        "libtinyalsa",
+    ],
+}

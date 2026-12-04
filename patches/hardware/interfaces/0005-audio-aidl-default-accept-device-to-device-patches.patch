@@ -1,0 +1,80 @@
+From 87ed24f56ff72529b72d1d377db6c3de8891c72e Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Fri, 4 Dec 2026 01:54:13 +0100
+Subject: [PATCH 5/6] audio: aidl: default: accept device-to-device patches
+
+A patch between two device ports (e.g. a call bridged in hardware:
+Telephony Rx to the earpiece) carries no stream, and device port
+configs need not have a format. setAudioPatch nevertheless computed a
+buffer size from the sink device's config, which fails for a config
+without a format: every such patch was rejected (EX_ILLEGAL_STATE) and
+the audio policy logged "patch panel could not connect device patch,
+error -38".
+
+Skip the buffer size for patches without a mix port.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I52ca8d0c1ec3576f459e17364f6303accd1a95a2
+---
+ audio/aidl/default/Module.cpp | 43 ++++++++++++++++++++++-------------
+ 1 file changed, 27 insertions(+), 16 deletions(-)
+
+diff --git a/audio/aidl/default/Module.cpp b/audio/aidl/default/Module.cpp
+index 6f37f0b930..ed69a4da89 100644
+--- a/audio/aidl/default/Module.cpp
++++ b/audio/aidl/default/Module.cpp
+@@ -1179,24 +1179,35 @@ ndk::ScopedAStatus Module::setAudioPatch(const AudioPatch& in_requested, AudioPa
+             return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+         }
+     }
+-    // Find the highest sample rate among mix port configs.
+-    std::map<int32_t, AudioPortConfig*> sampleRates;
+-    std::vector<AudioPortConfig*>& mixPortConfigs =
+-            sources[0]->ext.getTag() == AudioPortExt::mix ? sources : sinks;
+-    for (auto mix : mixPortConfigs) {
+-        sampleRates.emplace(mix->sampleRate.value().value, mix);
+-    }
+     *_aidl_return = in_requested;
+-    auto maxSampleRateIt = std::max_element(sampleRates.begin(), sampleRates.end());
+-    const int32_t latencyMs = getNominalLatencyMs(*(maxSampleRateIt->second));
+-    if (!calculateBufferSizeFrames(
+-                 maxSampleRateIt->second->format.value(), maxSampleRateIt->second->flags.value(),
+-                 latencyMs, maxSampleRateIt->first, &_aidl_return->minimumStreamBufferSizeFrames)
+-                 .isOk()) {
+-        if (patchesBackup.has_value()) {
+-            mPatches = std::move(*patchesBackup);
++    int32_t latencyMs;
++    if (sources[0]->ext.getTag() != AudioPortExt::mix &&
++        sinks[0]->ext.getTag() != AudioPortExt::mix) {
++        // Device-to-device patch (e.g. a call bridged in hardware): no stream
++        // goes through it, so there is no buffer to size. The device port
++        // configs need not carry a format.
++        latencyMs = sinks[0]->flags.has_value() ? getNominalLatencyMs(*sinks[0]) : 0;
++        _aidl_return->minimumStreamBufferSizeFrames = 0;
++    } else {
++        // Find the highest sample rate among mix port configs.
++        std::map<int32_t, AudioPortConfig*> sampleRates;
++        std::vector<AudioPortConfig*>& mixPortConfigs =
++                sources[0]->ext.getTag() == AudioPortExt::mix ? sources : sinks;
++        for (auto mix : mixPortConfigs) {
++            sampleRates.emplace(mix->sampleRate.value().value, mix);
++        }
++        auto maxSampleRateIt = std::max_element(sampleRates.begin(), sampleRates.end());
++        latencyMs = getNominalLatencyMs(*(maxSampleRateIt->second));
++        if (!calculateBufferSizeFrames(maxSampleRateIt->second->format.value(),
++                                       maxSampleRateIt->second->flags.value(), latencyMs,
++                                       maxSampleRateIt->first,
++                                       &_aidl_return->minimumStreamBufferSizeFrames)
++                     .isOk()) {
++            if (patchesBackup.has_value()) {
++                mPatches = std::move(*patchesBackup);
++            }
++            return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+         }
+-        return ndk::ScopedAStatus::fromExceptionCode(EX_ILLEGAL_STATE);
+     }
+     _aidl_return->latenciesMs.clear();
+     _aidl_return->latenciesMs.insert(_aidl_return->latenciesMs.end(),
+-- 
+2.53.0
+

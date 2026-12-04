@@ -265,6 +265,8 @@ PRODUCT_PACKAGES += Launcher3QuickStep
 # Without any audio HAL audioserver crashes in AudioFlinger::onFirstRef and
 # the system_server watchdog kills AudioService's wait in setLowRamDevice.
 PRODUCT_PACKAGES += com.android.hardware.audio
+# Call audio: DSP voice path while a call is bridged in hardware (init.gauguin.rc)
+PRODUCT_PACKAGES += voicehold
 $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 
 # The msm KMS device is card1 (card0, the boot simpledrm, is gone once msm
