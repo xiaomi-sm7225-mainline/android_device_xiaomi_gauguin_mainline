@@ -10,10 +10,12 @@
  * it is killed or the time is up, then closes them and switches the
  * controls off again.
  *
- *   voicehold [-D card] [-d device] [-m control]... [seconds]
+ *   voicehold [-D card] [-d device] [-m control]... [-p property] [seconds]
  *
- * Started by init for a call (vendor.audio.primary.call, published by the
- * audio HAL); also usable by hand.
+ * With -p it also stops when the property reads "off" or is empty. init
+ * starts it for a call (vendor.audio.primary.call, published by the audio
+ * HAL) and lets it stop by itself: init stops services with SIGKILL, which
+ * would leave the routes switched on.
  */
 #define LOG_TAG "voicehold"
 
@@ -24,12 +26,24 @@
 #include <unistd.h>
 
 #include <log/log.h>
+#include <sys/system_properties.h>
 #include <tinyalsa/asoundlib.h>
 
 #define MAX_CONTROLS 8
 
 static volatile sig_atomic_t stop;
 static void on_signal(int sig) { (void)sig; stop = 1; }
+
+/* True while the property (if any) does not say the call is over */
+static int property_on(const char *name)
+{
+    char value[PROP_VALUE_MAX] = "";
+
+    if (!name)
+        return 1;
+    __system_property_get(name, value);
+    return value[0] && strcmp(value, "off") != 0;
+}
 
 static void set_controls(unsigned card, char **names, int n, int value)
 {
@@ -52,17 +66,20 @@ int main(int argc, char **argv)
 {
     unsigned card = 0, device = 3;
     char *controls[MAX_CONTROLS];
+    const char *property = NULL;
     int ncontrols = 0, seconds = -1, opt, ret = 0;
 
-    while ((opt = getopt(argc, argv, "D:d:m:")) != -1) {
+    while ((opt = getopt(argc, argv, "D:d:m:p:")) != -1) {
         if (opt == 'D') {
             card = atoi(optarg);
         } else if (opt == 'd') {
             device = atoi(optarg);
+        } else if (opt == 'p') {
+            property = optarg;
         } else if (opt == 'm' && ncontrols < MAX_CONTROLS) {
             controls[ncontrols++] = optarg;
         } else {
-            fprintf(stderr, "usage: %s [-D card] [-d device] [-m control]... [seconds]\n",
+            fprintf(stderr, "usage: %s [-D card] [-d device] [-m control]... [-p property] [seconds]\n",
                     argv[0]);
             return 2;
         }
@@ -103,8 +120,9 @@ int main(int argc, char **argv)
 
     ALOGI("voice path held on card %u device %u", card, device);
     fprintf(stderr, "voice path held on card %u device %u\n", card, device);
-    for (int i = 0; !stop && (seconds < 0 || i < seconds); i++)
-        sleep(1);
+    /* 200 ms steps: the routes go off right after the call */
+    for (int i = 0; !stop && property_on(property) && (seconds < 0 || i < seconds * 5); i++)
+        usleep(200000);
 
 out:
     if (tx)

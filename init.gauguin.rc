@@ -110,9 +110,12 @@ on property:vendor.audio.primary.in_device=headset
 # vendor.audio.primary.call and, as for streams, out_device/in_device for the
 # amplifier and microphone switches above. The kernel has no voice route to
 # the headset (RX codec DMA) yet: such calls use the earpiece.
+# voicehold ends by itself when the property says "off" (a stop from init
+# would SIGKILL it and leave the routes on).
 service vendor.voicecall /vendor/bin/voicehold -D 0 -d 3 \
         -m "VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3" \
-        -m "TERT_MI2S_RX Voice Mixer VoiceMMode1"
+        -m "TERT_MI2S_RX Voice Mixer VoiceMMode1" \
+        -p vendor.audio.primary.call
     user root
     group audio
     oneshot
@@ -127,9 +130,6 @@ on property:vendor.audio.primary.call=speaker
 on property:vendor.audio.primary.call=headset
     setprop vendor.audio.primary.out_device earpiece
     start vendor.voicecall
-
-on property:vendor.audio.primary.call=off
-    stop vendor.voicecall
 
 # BRINGUP: kernel log of each boot in /data/vendor/kmsg (see the script)
 service vendor.kmsg-logger /vendor/bin/kmsg-logger.sh
