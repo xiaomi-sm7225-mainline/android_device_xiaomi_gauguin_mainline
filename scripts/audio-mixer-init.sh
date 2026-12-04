@@ -73,6 +73,24 @@ out_volume() {
     echo $v
 }
 
+# Headset path (RX macro digital gain, 1 dB steps, 84 = 0 dB): the call
+# volume on the same curve during a headset call, 0 dB otherwise.
+hph_volume() {
+    v=84
+    if [ "$(getprop vendor.audio.primary.call)" = headset ]; then
+        pct=$(getprop vendor.audio.primary.call_volume)
+        case "$pct" in
+        ''|*[!0-9]*) ;;
+        *)
+            [ "$pct" -gt 100 ] && pct=100
+            v=$((84 - (100 - pct) * 3 / 10))
+            ;;
+        esac
+    fi
+    tinymix -D 0 "RX_RX0 Digital Volume" $v
+    tinymix -D 0 "RX_RX1 Digital Volume" $v
+}
+
 select_output() {
     v=$(out_volume)
     if [ "$1" = earpiece ] && [ "$(getprop vendor.audio.init.rcv_protected)" = 1 ]; then
@@ -179,7 +197,8 @@ speaker|earpiece)
 volume)
     lock
     tinymix -D 0 "$ROUTE" >/dev/null 2>&1 &&
-        select_output "$(getprop vendor.audio.primary.out_device)"
+        select_output "$(getprop vendor.audio.primary.out_device)" &&
+        hph_volume
     exit 0
     ;;
 mic|headset)

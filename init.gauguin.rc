@@ -96,7 +96,7 @@ service vendor.audio-route-volume /vendor/bin/audio-mixer-init.sh volume
 on property:vendor.audio.primary.call_volume=*
     start vendor.audio-route-volume
 
-on property:vendor.audio.primary.call=off
+on property:vendor.audio.primary.call=*
     start vendor.audio-route-volume
 
 # Main/headset microphone switch for the input device selected by the audio HAL
@@ -123,12 +123,23 @@ on property:vendor.audio.primary.in_device=headset
 # vendor.audio.primary.call and, as for streams, out_device/in_device for the
 # amplifier and microphone switches above. The kernel has no voice route to
 # the headset (RX codec DMA) yet: such calls use the earpiece.
-# voicehold ends by itself when the property says "off" (a stop from init
-# would SIGKILL it and leave the routes on).
+# voicehold ends by itself when the call leaves its devices or ends (a stop
+# from init would SIGKILL it and leave the routes on). The voice session's RX
+# port is fixed while it runs: earpiece/speaker (MI2S amps) and headset (codec
+# DMA -> WCD9375 HPH) are separate runs; voicehold serializes them.
 service vendor.voicecall /vendor/bin/voicehold -D 0 -d 3 \
         -m "VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3" \
         -m "TERT_MI2S_RX Voice Mixer VoiceMMode1" \
-        -p vendor.audio.primary.call
+        -p vendor.audio.primary.call -k earpiece,speaker
+    user root
+    group audio
+    oneshot
+    disabled
+
+service vendor.voicecall-hph /vendor/bin/voicehold -D 0 -d 3 \
+        -m "VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3" \
+        -m "RX_CODEC_DMA_RX_0 Voice Mixer VoiceMMode1" \
+        -p vendor.audio.primary.call -k headset
     user root
     group audio
     oneshot
@@ -141,8 +152,7 @@ on property:vendor.audio.primary.call=speaker
     start vendor.voicecall
 
 on property:vendor.audio.primary.call=headset
-    setprop vendor.audio.primary.out_device earpiece
-    start vendor.voicecall
+    start vendor.voicecall-hph
 
 # BRINGUP: kernel log of each boot in /data/vendor/kmsg (see the script)
 service vendor.kmsg-logger /vendor/bin/kmsg-logger.sh
