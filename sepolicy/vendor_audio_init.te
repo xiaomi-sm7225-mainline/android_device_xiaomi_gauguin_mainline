@@ -15,6 +15,6 @@ allow vendor_audio_init vendor_audio_init_exec:file { r_file_perms lock };
 
 # us-proximity: finds its front ends in /proc/asound/pcm, reads the factory
 # calibration from /vendor/etc and starts over through /proc/self/exe
-allow vendor_audio_init proc_asound:file r_file_perms;
+r_dir_file(vendor_audio_init, proc_asound)
 allow vendor_audio_init vendor_configs_file:file r_file_perms;
 allow vendor_audio_init vendor_audio_init_exec:file execute_no_trans;

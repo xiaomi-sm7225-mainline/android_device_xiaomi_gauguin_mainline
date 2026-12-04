@@ -49,6 +49,12 @@
 #define FE_CAPTURE "MultiMedia5"
 #define ROUTE_PLAYBACK "TERT_TDM_RX_1 Audio Mixer MultiMedia4"
 #define ROUTE_CAPTURE "MultiMedia5 Mixer TX_CODEC_DMA_TX_4"
+/*
+ * BRINGUP: TX codec DMA 4 alone delivers no data (the first read fails);
+ * with TX codec DMA 3 (main microphone, the link that also carries the
+ * WCD9375 and SoundWire DAIs) running too, it does. Cause not found yet.
+ */
+#define ROUTE_CAPTURE_TX3 "MultiMedia5 Mixer TX_CODEC_DMA_TX_3"
 
 static volatile sig_atomic_t stop;
 static void on_signal(int sig) { (void)sig; stop = 1; }
@@ -137,10 +143,12 @@ static void *capture_loop(void *arg)
     struct pcm *pcm = arg;
     unsigned size = pcm_frames_to_bytes(pcm, pcm_get_buffer_size(pcm) / pcm_cfg.period_count);
     void *buf = malloc(size);
+    unsigned errors = 0;
 
     while (buf && !stop) {
         if (pcm_read(pcm, buf, size)) {
-            ALOGW("capture: %s", pcm_get_error(pcm));
+            if (!(errors++ % 100))
+                ALOGW("capture: %s (%u errors)", pcm_get_error(pcm), errors);
             usleep(20000);
         }
     }
@@ -153,10 +161,12 @@ static void *playback_loop(void *arg)
     struct pcm *pcm = arg;
     unsigned size = pcm_frames_to_bytes(pcm, pcm_get_buffer_size(pcm) / pcm_cfg.period_count);
     void *buf = calloc(1, size);
+    unsigned errors = 0;
 
     while (buf && !stop) {
         if (pcm_write(pcm, buf, size)) {
-            ALOGW("playback: %s", pcm_get_error(pcm));
+            if (!(errors++ % 100))
+                ALOGW("playback: %s (%u errors)", pcm_get_error(pcm), errors);
             usleep(20000);
         }
     }
@@ -237,6 +247,7 @@ int main(int argc, char **argv)
     }
 
     set_value(mixer, ROUTE_CAPTURE, 1);
+    set_value(mixer, ROUTE_CAPTURE_TX3, 1);
     set_value(mixer, ROUTE_PLAYBACK, 1);
 
     set_calibration(mixer);
@@ -291,6 +302,7 @@ out:
         pcm_close(rx);
     set_value(mixer, "Ultrasound Suspend", 0);
     set_value(mixer, ROUTE_PLAYBACK, 0);
+    set_value(mixer, ROUTE_CAPTURE_TX3, 0);
     set_value(mixer, ROUTE_CAPTURE, 0);
     mixer_close(mixer);
     ALOGI("engine stopped");
