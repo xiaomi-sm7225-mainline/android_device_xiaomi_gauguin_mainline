@@ -1,5 +1,5 @@
 #!/vendor/bin/sh
-# Mixer state for card 0 (sm7225 q6 card, two CS35L41LV on one I2S link).
+# Mixer state for card 0 (sm7225 q6 card, two CS35L41LV on one TDM link).
 #
 #   audio-mixer-init.sh            watcher: apply the setup at boot and again
 #                                  whenever the card is created again (after
@@ -26,7 +26,7 @@
 # tuning; earpiece: 0.5 dB as the stock handset path. Without the firmware
 # the loudspeaker runs unprotected at 6.5 dB and the earpiece stays muted.
 
-ROUTE="TERT_MI2S_RX Audio Mixer MultiMedia1"
+ROUTE="TERT_TDM_RX_0 Audio Mixer MultiMedia1"
 
 # value as 4 big-endian bytes
 be32() { echo "$(( ($1 >> 24) & 255 )) $(( ($1 >> 16) & 255 )) $(( ($1 >> 8) & 255 )) $(( $1 & 255 ))"; }
