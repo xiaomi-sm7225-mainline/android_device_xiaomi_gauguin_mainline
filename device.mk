@@ -122,12 +122,15 @@ PRODUCT_COPY_FILES += \
 # level). That multihal maps xiaomi.sensor.pickup to the pick-up gesture, as
 # the official build's sensors 1.0 wrapper does. The HAL talks QMI over QRTR
 # to the ADSP sensor core; hexagonrpcd replaces sscrpcd.
-# No proximity: gauguin's is Elliptic ultrasound (sensors.elliptic, audio path).
+# Proximity: Elliptic ultrasound (stock sensors.elliptic) on the ADSP engine
+# of the kernel's q6afe-ultrasound driver (/dev/elliptic0); its audio side is
+# our libnotifyaudiohal + us-proximity (init.gauguin.rc).
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/sensors hardware/xiaomi
 PRODUCT_PACKAGES += \
     android.hardware.sensors-service.xiaomi-multihal \
     android.hardware.sensors@2.0-subhal-impl-1.0 \
     libhidltransport.vendor \
+    sensors.elliptic \
     sensors.ssc
 
 PRODUCT_COPY_FILES += \
@@ -137,6 +140,8 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.sensor.compass.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.compass.xml \
     frameworks/native/data/etc/android.hardware.sensor.gyroscope.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.gyroscope.xml \
     frameworks/native/data/etc/android.hardware.sensor.light.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.light.xml \
+    frameworks/native/data/etc/android.hardware.sensor.proximity.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.proximity.xml \
+    $(DEVICE_PATH)/sensors/blobs/elliptic_sensor.xml:$(TARGET_COPY_OUT_VENDOR)/etc/elliptic_sensor.xml \
     frameworks/native/data/etc/android.hardware.sensor.stepcounter.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepcounter.xml \
     frameworks/native/data/etc/android.hardware.sensor.stepdetector.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepdetector.xml
 
@@ -267,6 +272,8 @@ PRODUCT_PACKAGES += Launcher3QuickStep
 PRODUCT_PACKAGES += com.android.hardware.audio
 # Call audio: DSP voice path while a call is bridged in hardware (init.gauguin.rc)
 PRODUCT_PACKAGES += voicehold
+# Ultrasound proximity engine streams (init.gauguin.rc)
+PRODUCT_PACKAGES += us-proximity
 $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 
 # The msm KMS device is card1 (card0, the boot simpledrm, is gone once msm
@@ -350,6 +357,7 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/prebuilts/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-SPK-delta.txt:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-SPK-delta.txt \
     $(DEVICE_PATH)/prebuilts/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-RCV-delta.txt:$(TARGET_COPY_OUT_VENDOR)/firmware/cirrus/cs35l41-dsp1-spk-prot-gauguin-RCV-delta.txt \
     $(DEVICE_PATH)/prebuilts/etc/cs35l41_cal.conf:$(TARGET_COPY_OUT_VENDOR)/etc/cs35l41_cal.conf \
+    $(DEVICE_PATH)/prebuilts/etc/us_cal.conf:$(TARGET_COPY_OUT_VENDOR)/etc/us_cal.conf \
     $(DEVICE_PATH)/prebuilts/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/firmware-5.bin \
     $(DEVICE_PATH)/prebuilts/firmware/ath10k/WCN3990/hw1.0/board.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/ath10k/WCN3990/hw1.0/board.bin \
     frameworks/native/data/etc/android.hardware.wifi.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.wifi.xml

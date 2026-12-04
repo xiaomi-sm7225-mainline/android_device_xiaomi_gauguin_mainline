@@ -42,3 +42,6 @@ type sysfs_ipa, fs_type, sysfs_type;
 
 # IMS daemons' sockets (ims.te)
 type ims_socket, file_type;
+
+# Elliptic ultrasound engine data (kernel q6afe-ultrasound)
+type elliptic_device, dev_type;

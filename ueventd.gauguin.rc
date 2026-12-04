@@ -8,6 +8,8 @@
 # Firmware lookup (GPU sqe/gmu/zap, touch) is done by the kernel from these
 firmware_directories /vendor/firmware/ /vendor/firmware/qcom/
 /dev/rfkill               0660   bluetooth  bluetooth
+# Ultrasound engine data, read by the sensors HAL (opens it read-only)
+/dev/elliptic*            0640   root       system
 # FastRPC (hexagonrpcd runs as system)
 /dev/fastrpc-*            0660   system     system
 

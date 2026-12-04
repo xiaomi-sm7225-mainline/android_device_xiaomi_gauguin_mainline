@@ -154,6 +154,31 @@ on property:vendor.audio.primary.call=speaker
 on property:vendor.audio.primary.call=headset
     start vendor.voicecall-hph
 
+# Ultrasound proximity: the sensor library (sensors.elliptic, through our
+# libnotifyaudiohal) publishes whether the sensor is active in
+# vendor.audio.primary.ultrasound. us-proximity runs the ADSP engine and its
+# streams and ends by itself when that goes back to 0 (a stop from init would
+# SIGKILL it with the engine running); the mixer script switches the codec
+# side (microphone, earpiece amplifier input).
+service vendor.us-proximity /vendor/bin/us-proximity -D 0
+    user root
+    group audio
+    oneshot
+    disabled
+
+service vendor.audio-route-ultrasound /vendor/bin/audio-mixer-init.sh ultrasound
+    user root
+    group audio
+    oneshot
+    disabled
+
+on property:vendor.audio.primary.ultrasound=1
+    start vendor.audio-route-ultrasound
+    start vendor.us-proximity
+
+on property:vendor.audio.primary.ultrasound=0
+    start vendor.audio-route-ultrasound
+
 # BRINGUP: kernel log of each boot in /data/vendor/kmsg (see the script)
 service vendor.kmsg-logger /vendor/bin/kmsg-logger.sh
     user root

@@ -1,0 +1,10 @@
+// Runs the ADSP's ultrasound proximity engine (see us-proximity.c); started by init
+cc_binary {
+    name: "us-proximity",
+    vendor: true,
+    srcs: ["us-proximity.c"],
+    shared_libs: [
+        "liblog",
+        "libtinyalsa",
+    ],
+}

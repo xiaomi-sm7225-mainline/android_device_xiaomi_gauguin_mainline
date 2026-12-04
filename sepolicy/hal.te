@@ -45,6 +45,10 @@ dontaudit hal_sensors_default mnt_vendor_file:dir search;
 # sensors.ssc reads persist.sensor.sardisable (unset: SAR algorithm on); the
 # name is outside the vendor namespace and cannot be labeled here
 dontaudit hal_sensors_default default_prop:file read;
+# Ultrasound proximity (sensors.elliptic): engine data from /dev/elliptic0;
+# libnotifyaudiohal publishes the sensor state for us-proximity
+allow hal_sensors_default elliptic_device:chr_file r_file_perms;
+set_prop(hal_sensors_default, vendor_audio_route_prop)
 
 # GNSS: QTI location stack, QMI LOC to the modem over QRTR
 allow hal_gnss_default self:qipcrtr_socket create_socket_perms_no_ioctl;

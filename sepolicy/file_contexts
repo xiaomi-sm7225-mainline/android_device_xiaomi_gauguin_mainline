@@ -21,6 +21,7 @@
 /dev/fastrpc-(adsp|sdsp|cdsp)            u:object_r:fastrpc_device:s0
 /dev/qcom_rmtfs_mem1                     u:object_r:rmtfs_device:s0
 /dev/rfkill                              u:object_r:rfkill_device:s0
+/dev/elliptic[0-9]+                      u:object_r:elliptic_device:s0
 /dev/block/zram0                         u:object_r:swap_block_device:s0
 /dev/block/platform/soc@0/1d84000\.ufshc/by-name/boot       u:object_r:boot_block_device:s0
 /dev/block/platform/soc@0/1d84000\.ufshc/by-name/cache      u:object_r:cache_block_device:s0
@@ -41,6 +42,7 @@
 /vendor/bin/kmsg-early-logger\.sh        u:object_r:vendor_kmsglog_exec:s0
 /vendor/bin/audio-mixer-init\.sh         u:object_r:vendor_audio_init_exec:s0
 /vendor/bin/voicehold                    u:object_r:vendor_audio_init_exec:s0
+/vendor/bin/us-proximity                 u:object_r:vendor_audio_init_exec:s0
 /vendor/bin/thermal-init\.sh             u:object_r:vendor_thermal_init_exec:s0
 /vendor/bin/adsp-start\.sh               u:object_r:vendor_adsp_start_exec:s0
 /vendor/bin/tinymix                      u:object_r:vendor_toolbox_exec:s0

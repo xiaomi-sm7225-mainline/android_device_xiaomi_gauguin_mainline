@@ -11,6 +11,9 @@
 #   audio-mixer-init.sh earpiece   play on the earpiece (speaker muted)
 #   audio-mixer-init.sh mic        record from the main (bottom) microphone
 #   audio-mixer-init.sh headset    record from the headset microphone
+#   audio-mixer-init.sh ultrasound codec side of the ultrasound proximity
+#                                  engine, on or off as
+#                                  vendor.audio.primary.ultrasound
 #   audio-mixer-init.sh setup      apply the whole setup once (debugging)
 #
 # Both amplifiers receive the same data; the selected device is published by
@@ -19,6 +22,12 @@
 # Both microphones share MultiMedia3 (TX codec DMA, decimator 0); the HAL
 # publishes the selected one in vendor.audio.primary.in_device.
 # Codec gains as the stock mixer paths (digital 0 dB, HPH 20), mics higher.
+#
+# Ultrasound proximity (us-proximity runs the engine and its streams): the
+# engine listens on the top microphone (AMIC3 through ADC2, decimator 5, TX
+# codec DMA 4) and plays its tone into the earpiece amplifier's second input
+# (TDM slot 2). ADC2 is also the headset microphone's ADC: with a headset
+# microphone selected the engine gets no microphone, as stock suspends it.
 #
 # Both amplifiers run the Cirrus speaker protection firmware with the stock
 # tuning, the delta of their use case (applied by the kernel) and this
@@ -102,21 +111,58 @@ select_output() {
     fi
 }
 
-# $1 = mic (AMIC1, bottom) or headset (AMIC2)
+# Ultrasound microphone: $1 = on (top microphone, stock gains) or off
+ultrasound_mic() {
+    if [ "$1" = on ]; then
+        tinymix -D 0 "ADC2 MUX" INP3
+        tinymix -D 0 "ADC2 Volume" 6
+        tinymix -D 0 "ADC2_MIXER Switch" 1
+        tinymix -D 0 "ADC2 Switch" 1
+        tinymix -D 0 "TX SMIC MUX5" ADC2
+        tinymix -D 0 "TX DEC5 MUX" SWR_MIC
+        tinymix -D 0 "TX_DEC5 Volume" 84
+        tinymix -D 0 "TX_AIF2_CAP Mixer DEC5" 1
+    else
+        tinymix -D 0 "TX_AIF2_CAP Mixer DEC5" 0
+        tinymix -D 0 "TX SMIC MUX5" ZERO
+    fi
+}
+
+# Earpiece amplifier input for the ultrasound tone (only with its firmware)
+ultrasound_output() {
+    if [ "$(getprop vendor.audio.primary.ultrasound)" = 1 ] &&
+       [ "$(getprop vendor.audio.init.rcv_protected)" = 1 ]; then
+        tinymix -D 0 "RCV DSP RX2 Source" ASPRX2
+    else
+        tinymix -D 0 "RCV DSP RX2 Source" Zero
+    fi
+}
+
+# $1 = mic (AMIC1, bottom) or headset (AMIC2); ADC2 carries the headset
+# microphone or, without it, the ultrasound microphone
 select_input() {
     if [ "$1" = headset ]; then
+        ultrasound_mic off
         tinymix -D 0 "ADC1 Switch" 0
         tinymix -D 0 "ADC1_MIXER Switch" 0
         tinymix -D 0 "ADC2 MUX" INP2
+        tinymix -D 0 "ADC2 Volume" 14
         tinymix -D 0 "TX SMIC MUX0" ADC2
         tinymix -D 0 "ADC2_MIXER Switch" 1
         tinymix -D 0 "ADC2 Switch" 1
     else
-        tinymix -D 0 "ADC2 Switch" 0
-        tinymix -D 0 "ADC2_MIXER Switch" 0
         tinymix -D 0 "TX SMIC MUX0" ADC0
         tinymix -D 0 "ADC1_MIXER Switch" 1
         tinymix -D 0 "ADC1 Switch" 1
+        if [ "$(getprop vendor.audio.primary.ultrasound)" = 1 ]; then
+            ultrasound_mic on
+        else
+            ultrasound_mic off
+            tinymix -D 0 "ADC2 Switch" 0
+            tinymix -D 0 "ADC2_MIXER Switch" 0
+            tinymix -D 0 "ADC2 MUX" INP2
+            tinymix -D 0 "ADC2 Volume" 14
+        fi
     fi
 }
 
@@ -146,7 +192,6 @@ codec_setup() {
     # Analog mic gain ~1.25 dB/step: 6 (stock, which adds gain in the ADSP
     # calibration) was quiet for speech; 14 is clear and leaves headroom.
     tinymix -D 0 "ADC1 Volume" 14
-    tinymix -D 0 "ADC2 Volume" 14
     select_input "$(getprop vendor.audio.primary.in_device)"
 }
 
@@ -172,6 +217,7 @@ setup() {
     else
         log -t audio-mixer-init "RCV: protection firmware not loaded, earpiece stays muted"
     fi
+    ultrasound_output
     select_output "$(getprop vendor.audio.primary.out_device)"
 }
 
@@ -188,7 +234,8 @@ unlock() { exec 9<&-; }
 # volume presses). Apply until the properties stay the same over a run.
 state() {
     echo "$(getprop vendor.audio.primary.out_device) $(getprop vendor.audio.primary.in_device)" \
-         "$(getprop vendor.audio.primary.call) $(getprop vendor.audio.primary.call_volume)"
+         "$(getprop vendor.audio.primary.call) $(getprop vendor.audio.primary.call_volume)" \
+         "$(getprop vendor.audio.primary.ultrasound)"
 }
 # $1 = what to do with the current properties, $2 = fallback device
 apply_settled() {
@@ -208,6 +255,10 @@ apply_settled() {
             d=$(getprop vendor.audio.primary.in_device)
             case "$d" in mic|headset) ;; *) d=$2 ;; esac
             select_input "$d"
+            ;;
+        ultrasound)
+            ultrasound_output
+            select_input "$(getprop vendor.audio.primary.in_device)"
             ;;
         esac
         [ "$(state)" = "$s" ] && return 0
@@ -234,6 +285,11 @@ volume)
 mic|headset)
     lock
     tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && apply_settled input "$1"
+    exit 0
+    ;;
+ultrasound)
+    lock
+    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && apply_settled ultrasound
     exit 0
     ;;
 esac

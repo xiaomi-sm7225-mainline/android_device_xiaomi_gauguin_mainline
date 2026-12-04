@@ -300,3 +300,43 @@ cc_prebuilt_library_shared {
     // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
     ignore_max_page_size: true,
 }
+
+// Elliptic Labs ultrasound proximity sensor (stock blob). Its engine data
+// comes from /dev/elliptic0 (kernel q6afe-ultrasound); it notifies the audio
+// side through libnotifyaudiohal, our own (elliptic/notifyaudiohal.c).
+cc_prebuilt_library_shared {
+    name: "sensors.elliptic",
+    strip: {
+        none: true,
+    },
+    target: {
+        android_arm64: {
+            srcs: [
+                "blobs/sensors.elliptic.so",
+            ],
+            shared_libs: [
+                "libnotifyaudiohal_ml",
+                "liblog",
+                "libc++",
+                "libc",
+                "libm",
+                "libdl",
+            ],
+        },
+    },
+    compile_multilib: "64",
+    soc_specific: true,
+    // 4 KB-aligned blobs; the gauguin kernel uses 4 KB pages
+    ignore_max_page_size: true,
+}
+
+// device/xiaomi/gauguin has a libnotifyaudiohal for the HIDL audio HAL; ours
+// has its own name (sensors.elliptic is patched to load it, see
+// gauguin-6.18/scripts/aosp-prebuilts.sh).
+cc_library_shared {
+    name: "libnotifyaudiohal_ml",
+    srcs: ["elliptic/notifyaudiohal.c"],
+    shared_libs: ["liblog"],
+    compile_multilib: "64",
+    soc_specific: true,
+}
