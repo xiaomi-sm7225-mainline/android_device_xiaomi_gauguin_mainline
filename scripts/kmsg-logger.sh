@@ -5,7 +5,8 @@
 D=/data/vendor/kmsg
 MAX=$((64 * 1024 * 1024))
 mkdir -p $D
-for i in 2 1 0; do
+# Keep 10 boots: a crash night must survive a few test reboots.
+for i in 8 7 6 5 4 3 2 1 0; do
     [ -f $D/kmsg.$i ] && mv -f $D/kmsg.$i $D/kmsg.$((i + 1))
 done
 dmesg -w > $D/kmsg.0 2>&1 &
