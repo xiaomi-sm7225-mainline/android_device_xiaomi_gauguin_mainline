@@ -1,0 +1,48 @@
+From 4b47a1fc94bbede8b25cd7e84c26b1aed2e74036 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Fri, 4 Dec 2026 13:53:20 +0100
+Subject: [PATCH] audio: aidl: default: publish the call volume
+
+Telephony::setTelecomConfig() now also publishes the voice volume as
+vendor.audio.primary.call_volume (0-100). Only the primary module has
+telephony; the device applies it in its output amplifiers, as the DSP
+has no volume calibration to apply VSS volume steps with.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I125c71d4e40a94fc37099bdff78635026601677e
+---
+ audio/aidl/default/Telephony.cpp | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/audio/aidl/default/Telephony.cpp b/audio/aidl/default/Telephony.cpp
+index f13b326dde..a3454697d1 100644
+--- a/audio/aidl/default/Telephony.cpp
++++ b/audio/aidl/default/Telephony.cpp
+@@ -16,8 +16,12 @@
+ 
+ #define LOG_TAG "AHAL_Telephony"
+ #include <Log.h>
++#include <android-base/properties.h>
+ #include <android/binder_to_string.h>
+ 
++#include <cmath>
++#include <string>
++
+ #include <Utils.h>
+ 
+ #include "core-impl/Telephony.h"
+@@ -66,6 +70,11 @@ ndk::ScopedAStatus Telephony::setTelecomConfig(const TelecomConfig& in_config,
+     }
+     if (in_config.voiceVolume.has_value()) {
+         mTelecomConfig.voiceVolume = in_config.voiceVolume;
++        // Only the primary module has telephony; the device applies the call
++        // volume in the output amplifiers (no DSP volume calibration).
++        ::android::base::SetProperty(
++                "vendor.audio.primary.call_volume",
++                std::to_string(std::lround(in_config.voiceVolume.value().value * 100)));
+     }
+     if (in_config.ttyMode != TelecomConfig::TtyMode::UNSPECIFIED) {
+         mTelecomConfig.ttyMode = in_config.ttyMode;
+-- 
+2.53.0
+

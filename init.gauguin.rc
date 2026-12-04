@@ -86,6 +86,19 @@ on property:vendor.audio.primary.out_device=speaker
 on property:vendor.audio.primary.out_device=earpiece
     start vendor.audio-route-earpiece
 
+# Call volume, applied in the output amplifier (see the script)
+service vendor.audio-route-volume /vendor/bin/audio-mixer-init.sh volume
+    user root
+    group audio
+    oneshot
+    disabled
+
+on property:vendor.audio.primary.call_volume=*
+    start vendor.audio-route-volume
+
+on property:vendor.audio.primary.call=off
+    start vendor.audio-route-volume
+
 # Main/headset microphone switch for the input device selected by the audio HAL
 service vendor.audio-route-mic /vendor/bin/audio-mixer-init.sh mic
     user root

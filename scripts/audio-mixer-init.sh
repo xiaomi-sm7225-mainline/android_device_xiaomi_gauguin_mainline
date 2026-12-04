@@ -52,13 +52,35 @@ protect() {
     return 0
 }
 
+# Amp digital volume (0.125 dB steps, 817 = 0 dB) for the active output.
+# During a call it carries the call volume: the DSP has no volume calibration
+# registered and rejects VSS volume steps. The HAL publishes the volume as
+# 0-100 (index / max index); map it linearly in dB down to -30 dB.
+out_volume() {
+    v=817
+    case "$(getprop vendor.audio.primary.call)" in
+    earpiece|speaker|headset)
+        pct=$(getprop vendor.audio.primary.call_volume)
+        case "$pct" in
+        ''|*[!0-9]*) ;;
+        *)
+            [ "$pct" -gt 100 ] && pct=100
+            v=$((817 - (100 - pct) * 12 / 5))
+            ;;
+        esac
+        ;;
+    esac
+    echo $v
+}
+
 select_output() {
+    v=$(out_volume)
     if [ "$1" = earpiece ] && [ "$(getprop vendor.audio.init.rcv_protected)" = 1 ]; then
         tinymix -D 0 "SPK Digital PCM Volume" 0
-        tinymix -D 0 "RCV Digital PCM Volume" 817
+        tinymix -D 0 "RCV Digital PCM Volume" $v
     else
         tinymix -D 0 "RCV Digital PCM Volume" 0
-        tinymix -D 0 "SPK Digital PCM Volume" 817
+        tinymix -D 0 "SPK Digital PCM Volume" $v
     fi
 }
 
@@ -135,6 +157,12 @@ setup() {
     select_output "$(getprop vendor.audio.primary.out_device)"
 }
 
+# Route and volume changes run as separate oneshot services; serialize them
+# by locking the script itself, so that one never switches the amps from a
+# stale output device read before the other one finished. mksh opens fd 9
+# close-on-exec, hence the redirect for flock.
+exec 9< "$0" && flock 9 9<&9
+
 case "$1" in
 setup)
     setup
@@ -142,6 +170,11 @@ setup)
     ;;
 speaker|earpiece)
     tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && select_output "$1"
+    exit 0
+    ;;
+volume)
+    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 &&
+        select_output "$(getprop vendor.audio.primary.out_device)"
     exit 0
     ;;
 mic|headset)

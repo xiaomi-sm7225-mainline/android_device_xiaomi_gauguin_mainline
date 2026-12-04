@@ -9,3 +9,6 @@ allow vendor_audio_init audio_device:dir r_dir_perms;
 allow vendor_audio_init audio_device:chr_file rw_file_perms;
 get_prop(vendor_audio_init, vendor_audio_route_prop)
 set_prop(vendor_audio_init, vendor_audio_init_prop)
+
+# audio-mixer-init.sh serializes its runs with flock on itself
+allow vendor_audio_init vendor_audio_init_exec:file { r_file_perms lock };

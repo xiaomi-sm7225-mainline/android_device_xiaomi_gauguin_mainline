@@ -26,3 +26,6 @@ hardware/interfaces/0005-audio-aidl-default-accept-device-to-device-patches.patc
 hardware/interfaces/0006-audio-aidl-default-publish-the-call-routing-of-the-p.patch
     The HAL publishes the call's devices in vendor.audio.primary.call /
     out_device / in_device; init starts the q6voice path (vendor.voicecall).
+hardware/interfaces/0007-audio-aidl-default-publish-the-call-volume.patch
+    The HAL publishes the voice volume in vendor.audio.primary.call_volume;
+    audio-mixer-init.sh applies it in the output amplifier during calls.
