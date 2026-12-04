@@ -61,7 +61,7 @@
    <devicePorts>
         <devicePort tagName="Speaker" type="AUDIO_DEVICE_OUT_SPEAKER" role="sink">
         </devicePort>
-        <!-- Earpiece amplifier on the same I2S link as the speaker: the HAL
+        <!-- Earpiece amplifier on the same TDM link as the speaker: the HAL
              publishes the selected device, the vendor mixer setup switches -->
         <devicePort tagName="Earpiece" type="AUDIO_DEVICE_OUT_EARPIECE" role="sink">
         </devicePort>

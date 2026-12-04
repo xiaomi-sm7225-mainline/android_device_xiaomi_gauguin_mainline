@@ -125,11 +125,11 @@ on property:vendor.audio.primary.in_device=headset
 # the headset (RX codec DMA) yet: such calls use the earpiece.
 # voicehold ends by itself when the call leaves its devices or ends (a stop
 # from init would SIGKILL it and leave the routes on). The voice session's RX
-# port is fixed while it runs: earpiece/speaker (MI2S amps) and headset (codec
+# port is fixed while it runs: earpiece/speaker (TDM amps) and headset (codec
 # DMA -> WCD9375 HPH) are separate runs; voicehold serializes them.
 service vendor.voicecall /vendor/bin/voicehold -D 0 -d 3 \
         -m "VoiceMMode1 Capture Mixer TX_CODEC_DMA_TX_3" \
-        -m "TERT_MI2S_RX Voice Mixer VoiceMMode1" \
+        -m "TERT_TDM_RX_0 Voice Mixer VoiceMMode1" \
         -p vendor.audio.primary.call -k earpiece,speaker
     user root
     group audio
