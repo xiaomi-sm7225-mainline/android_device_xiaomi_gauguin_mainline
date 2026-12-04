@@ -157,27 +157,33 @@ setup() {
     select_output "$(getprop vendor.audio.primary.out_device)"
 }
 
-# Route and volume changes run as separate oneshot services; serialize them
-# by locking the script itself, so that one never switches the amps from a
-# stale output device read before the other one finished. mksh opens fd 9
-# close-on-exec, hence the redirect for flock.
-exec 9< "$0" && flock 9 9<&9
+# Route and volume changes run as separate oneshot services; serialize the
+# mixer changes by locking the script itself, so that one run never switches
+# the amps from a stale output device read before another one finished.
+# mksh opens fd 9 close-on-exec, hence the redirect for flock. The watchdog
+# loop below runs forever and must only hold the lock around a setup.
+lock() { exec 9< "$0" && flock 9 9<&9; }
+unlock() { exec 9<&-; }
 
 case "$1" in
 setup)
+    lock
     setup
     exit 0
     ;;
 speaker|earpiece)
+    lock
     tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && select_output "$1"
     exit 0
     ;;
 volume)
+    lock
     tinymix -D 0 "$ROUTE" >/dev/null 2>&1 &&
         select_output "$(getprop vendor.audio.primary.out_device)"
     exit 0
     ;;
 mic|headset)
+    lock
     tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && select_input "$1"
     exit 0
     ;;
@@ -240,7 +246,9 @@ while true; do
     if [ -e /dev/snd/controlC0 ] && tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && ! route_on; then
         sleep 1
         log -t audio-mixer-init "sound card (re)appeared, applying mixer setup"
+        lock
         setup >/dev/null 2>&1
+        unlock
     fi
     sleep 2
 done
