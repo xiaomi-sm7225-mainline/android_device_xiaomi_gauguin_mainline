@@ -45,3 +45,7 @@ type ims_socket, file_type;
 
 # Elliptic ultrasound engine data (kernel q6afe-ultrasound)
 type elliptic_device, dev_type;
+
+# Audio codec path rebuild after an ADSP restart (audio-mixer-init.sh recover)
+type sysfs_audio_rebind, fs_type, sysfs_type;
+type sysfs_audio_rpm, fs_type, sysfs_type;

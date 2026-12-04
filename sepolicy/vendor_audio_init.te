@@ -18,3 +18,9 @@ allow vendor_audio_init vendor_audio_init_exec:file { r_file_perms lock };
 r_dir_file(vendor_audio_init, proc_asound)
 allow vendor_audio_init vendor_configs_file:file r_file_perms;
 allow vendor_audio_init vendor_audio_init_exec:file execute_no_trans;
+
+# Card recovery after an ADSP restart: watch the ADSP state, wait for the
+# LPASS macros to go idle, then unbind/probe/bind the codec path and the card
+r_dir_file(vendor_audio_init, sysfs_remoteproc)
+allow vendor_audio_init sysfs_audio_rpm:file r_file_perms;
+allow vendor_audio_init sysfs_audio_rebind:file w_file_perms;

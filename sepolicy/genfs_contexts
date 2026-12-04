@@ -35,3 +35,13 @@ genfscon sysfs /devices/platform/soc@0/9c0000.geniqup/988000.i2c/i2c-1/1-0028/wa
 genfscon sysfs /bus/platform/drivers/ipa/bind                                     u:object_r:sysfs_ipa_bind:s0
 genfscon sysfs /devices/platform/soc@0/1e40000.ipa/feature                       u:object_r:sysfs_ipa:s0
 genfscon sysfs /devices/platform/soc@0/1e40000.ipa/modem                         u:object_r:sysfs_ipa:s0
+genfscon sysfs /bus/platform/drivers/va_macro/unbind                              u:object_r:sysfs_audio_rebind:s0
+genfscon sysfs /bus/platform/drivers/wcd937x_codec/bind                           u:object_r:sysfs_audio_rebind:s0
+genfscon sysfs /bus/platform/drivers/wcd937x_codec/unbind                         u:object_r:sysfs_audio_rebind:s0
+genfscon sysfs /bus/platform/drivers/qcom-sm6350-lpass-lpi-pinctrl/unbind         u:object_r:sysfs_audio_rebind:s0
+genfscon sysfs /bus/platform/drivers/snd-sm8250/bind                              u:object_r:sysfs_audio_rebind:s0
+genfscon sysfs /bus/platform/drivers/snd-sm8250/unbind                            u:object_r:sysfs_audio_rebind:s0
+genfscon sysfs /bus/platform/drivers_probe                                        u:object_r:sysfs_audio_rebind:s0
+genfscon sysfs /devices/platform/soc@0/3200000.codec/power/runtime_status         u:object_r:sysfs_audio_rpm:s0
+genfscon sysfs /devices/platform/soc@0/3220000.codec/power/runtime_status         u:object_r:sysfs_audio_rpm:s0
+genfscon sysfs /devices/platform/soc@0/3370000.codec/power/runtime_status         u:object_r:sysfs_audio_rpm:s0
