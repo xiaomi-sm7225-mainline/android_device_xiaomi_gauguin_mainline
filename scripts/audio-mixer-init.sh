@@ -183,6 +183,38 @@ setup() {
 lock() { exec 9< "$0" && flock 9 9<&9; }
 unlock() { exec 9<&-; }
 
+# init ignores a start of a oneshot service that is still running, so a
+# property change during a run would be lost (seen: the last of quick call
+# volume presses). Apply until the properties stay the same over a run.
+state() {
+    echo "$(getprop vendor.audio.primary.out_device) $(getprop vendor.audio.primary.in_device)" \
+         "$(getprop vendor.audio.primary.call) $(getprop vendor.audio.primary.call_volume)"
+}
+# $1 = what to do with the current properties, $2 = fallback device
+apply_settled() {
+    local i=0 s d
+    while [ $i -lt 10 ]; do
+        s=$(state)
+        case "$1" in
+        output)
+            d=$(getprop vendor.audio.primary.out_device)
+            case "$d" in speaker|earpiece) ;; *) d=$2 ;; esac
+            select_output "$d"
+            ;;
+        volume)
+            select_output "$(getprop vendor.audio.primary.out_device)" && hph_volume
+            ;;
+        input)
+            d=$(getprop vendor.audio.primary.in_device)
+            case "$d" in mic|headset) ;; *) d=$2 ;; esac
+            select_input "$d"
+            ;;
+        esac
+        [ "$(state)" = "$s" ] && return 0
+        i=$((i+1))
+    done
+}
+
 case "$1" in
 setup)
     lock
@@ -191,19 +223,17 @@ setup)
     ;;
 speaker|earpiece)
     lock
-    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && select_output "$1"
+    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && apply_settled output "$1"
     exit 0
     ;;
 volume)
     lock
-    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 &&
-        select_output "$(getprop vendor.audio.primary.out_device)" &&
-        hph_volume
+    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && apply_settled volume
     exit 0
     ;;
 mic|headset)
     lock
-    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && select_input "$1"
+    tinymix -D 0 "$ROUTE" >/dev/null 2>&1 && apply_settled input "$1"
     exit 0
     ;;
 esac
