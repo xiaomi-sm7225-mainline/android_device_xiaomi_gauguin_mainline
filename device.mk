@@ -124,7 +124,9 @@ PRODUCT_COPY_FILES += \
 # to the ADSP sensor core; hexagonrpcd replaces sscrpcd.
 # Proximity: Elliptic ultrasound (stock sensors.elliptic) on the ADSP engine
 # of the kernel's q6afe-ultrasound driver (/dev/elliptic0); its audio side is
-# our libnotifyaudiohal + us-proximity (init.gauguin.rc).
+# our libnotifyaudiohal + us-proximity (init.gauguin.rc). PARKED: the ADSP
+# does not emit the tone yet (notes/lineage-report.md), so the module is
+# installed but not listed in hals.1_0.conf and no proximity is declared.
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/sensors hardware/xiaomi
 PRODUCT_PACKAGES += \
     android.hardware.sensors-service.xiaomi-multihal \
@@ -140,7 +142,6 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.sensor.compass.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.compass.xml \
     frameworks/native/data/etc/android.hardware.sensor.gyroscope.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.gyroscope.xml \
     frameworks/native/data/etc/android.hardware.sensor.light.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.light.xml \
-    frameworks/native/data/etc/android.hardware.sensor.proximity.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.proximity.xml \
     $(DEVICE_PATH)/sensors/blobs/elliptic_sensor.xml:$(TARGET_COPY_OUT_VENDOR)/etc/elliptic_sensor.xml \
     frameworks/native/data/etc/android.hardware.sensor.stepcounter.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepcounter.xml \
     frameworks/native/data/etc/android.hardware.sensor.stepdetector.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.stepdetector.xml
