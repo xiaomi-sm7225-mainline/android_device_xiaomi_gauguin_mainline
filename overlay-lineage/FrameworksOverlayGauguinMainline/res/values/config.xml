@@ -60,8 +60,25 @@
          The user is forbidden from setting the brightness below this level.
          Not 0.0 as on the official build: drm_hwcomposer writes 0 for 0.0,
          which turns the WLED backlight off. 1e-7 becomes level 2 of 4095
-         after its HLG curve, the panel's minimum level downstream. -->
+         after its HLG curve, the panel's minimum level downstream.
+         It only takes effect through the backlight map below. -->
     <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.0000001</item>
+
+    <!-- Backlight map. Without one the framework sends brightness 0.0 straight
+         to the composer (backlight off). With it, the bottom of the range is
+         clamped to the minimum above, the rest stays linear. Auto-brightness
+         keeps using config_autoBrightnessLcdBacklightValues, as there are no
+         nits-based auto-brightness levels. Nits: 420 is the downstream panel
+         peak brightness (qcom,mdss-dsi-panel-peak-brightness, read as
+         0.0001 nit units); 2 at the bottom is an estimate. -->
+    <integer-array name="config_screenBrightnessBacklight">
+        <item>1</item>
+        <item>255</item>
+    </integer-array>
+    <array name="config_screenBrightnessNits">
+        <item>2.0</item>
+        <item>420.0</item>
+    </array>
 
     <!-- Maximum screen brightness allowed by the power manager.
          -2 is invalid so setting will resort to int value specified above.
