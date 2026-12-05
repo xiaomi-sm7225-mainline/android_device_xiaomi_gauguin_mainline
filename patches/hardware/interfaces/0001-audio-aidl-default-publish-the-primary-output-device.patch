@@ -1,15 +1,14 @@
-From 2edea395ebe23d71141cee1bc174f144c32d45de Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 30 Nov 2026 12:50:33 +0100
-Subject: [PATCH] audio: aidl: default: publish the primary output device
+Subject: [PATCH 1/9] audio: aidl: default: publish the primary output device
 
-On devices where several output devices share one ALSA device (here a
-loudspeaker and an earpiece amplifier on the same I2S link), the switch
-between them is done by vendor mixer setup. Publish the device selected
-for a primary output stream in vendor.audio.primary.out_device
-("speaker" or "earpiece").
+Where several output devices share one ALSA device (loudspeaker and
+earpiece amplifiers on one I2S link), the vendor mixer setup switches
+between them. Publish the selected device in
+vendor.audio.primary.out_device.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: LLM - Claude Opus 5.5
 Change-Id: I04b1a862abe9b005da3d0537bc1c6a4180cadeb9
 ---
  audio/aidl/default/primary/StreamPrimary.cpp | 8 ++++++++

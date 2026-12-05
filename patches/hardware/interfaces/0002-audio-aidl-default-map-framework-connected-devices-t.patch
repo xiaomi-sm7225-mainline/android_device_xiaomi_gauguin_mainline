@@ -1,18 +1,16 @@
-From e18302b75a987f02aaab976a1c5577050a07c867 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 30 Nov 2026 16:57:42 +0100
-Subject: [PATCH] audio: aidl: default: map framework-connected devices to ALSA
- devices
+Subject: [PATCH 2/9] audio: aidl: default: map framework-connected devices to
+ ALSA devices
 
-Devices connected by the framework (wired headsets, headphones) have no
+Framework-connected devices (wired headsets, headphones) have no
 CARD_x_DEV_y address, so the primary stream always used card 0 device 0.
-Let the vendor map device types to ALSA devices with
-ro.vendor.audio.primary.alsa.<headphones|mic|headset_mic>=CARD,DEV, and
-publish the selected input device (mic/headset) in
-vendor.audio.primary.in_device and headphones in
-vendor.audio.primary.out_device for the vendor mixer setup.
+Map device types with
+ro.vendor.audio.primary.alsa.<headphones|mic|headset_mic>=CARD,DEV and
+publish the selected input device in vendor.audio.primary.in_device.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: LLM - Claude Opus 5.5
 Change-Id: I11c42ad3a55493c7f3e167aa7c8583d9cdfded81
 ---
  audio/aidl/default/primary/StreamPrimary.cpp | 49 ++++++++++++++++----

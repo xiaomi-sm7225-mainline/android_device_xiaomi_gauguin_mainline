@@ -1,0 +1,85 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sat, 5 Dec 2026 16:19:00 +0100
+Subject: [PATCH 9/9] audio: aidl: default: do not throttle the ALSA capture
+ thread
+
+MonoPipe's blocking write throttles to ~87% of real time above its
+setpoint, so the input thread fell behind ALSA: silence was inserted
+every ~170 ms and the capture PCM overran every ~6 s. The ALSA read
+already paces the thread; use a non-blocking pipe four buffers deep.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: If8d187151a318798ba7d99c372696843f9120f65
+---
+ .../aidl/default/alsa/StreamAlsaMonoPipe.cpp  | 26 +++++++++----------
+ .../include/core-impl/StreamAlsaMonoPipe.h    |  2 ++
+ 2 files changed, 14 insertions(+), 14 deletions(-)
+
+diff --git a/audio/aidl/default/alsa/StreamAlsaMonoPipe.cpp b/audio/aidl/default/alsa/StreamAlsaMonoPipe.cpp
+index 3738f3056f..83434d1b8b 100644
+--- a/audio/aidl/default/alsa/StreamAlsaMonoPipe.cpp
++++ b/audio/aidl/default/alsa/StreamAlsaMonoPipe.cpp
+@@ -42,7 +42,9 @@ StreamAlsaMonoPipe::~StreamAlsaMonoPipe() {
+ 
+ ::android::sp<::android::MonoPipe> StreamAlsaMonoPipe::makeSink(bool writeCanBlock) {
+     const ::android::NBAIO_Format format = getPipeFormat();
+-    auto sink = ::android::sp<::android::MonoPipe>::make(mBufferSizeFrames, format, writeCanBlock);
++    // The input thread is paced by the ALSA read; slack instead of throttling.
++    const size_t frames = mIsInput ? mBufferSizeFrames * kInputPipeBuffers : mBufferSizeFrames;
++    auto sink = ::android::sp<::android::MonoPipe>::make(frames, format, writeCanBlock);
+     const ::android::NBAIO_Format offers[1] = {format};
+     size_t numCounterOffers = 0;
+     ssize_t index = sink->negotiate(offers, 1, nullptr, numCounterOffers);
+@@ -79,7 +81,7 @@ StreamAlsaMonoPipe::~StreamAlsaMonoPipe() {
+         return status;
+     }
+     for (size_t i = 0; i < alsaDeviceProxies.size(); ++i) {
+-        auto sink = makeSink(mIsInput);  // Do not block the writer when it is on our thread.
++        auto sink = makeSink(false);  // Never block: ALSA paces the input I/O thread.
+         if (sink != nullptr) {
+             sinks.push_back(sink);
+         } else {
+@@ -160,18 +162,14 @@ void StreamAlsaMonoPipe::inputIoThread(size_t idx) {
+         if (int ret = proxy_read_with_retries(mAlsaDeviceProxies[idx].get(), &buffer[0], bufferSize,
+                                               mReadWriteRetries);
+             ret == 0) {
+-            size_t bufferFramesWritten = 0;
+-            while (bufferFramesWritten < mBufferSizeFrames) {
+-                if (!mIoThreadIsRunning) return;
+-                ssize_t framesWrittenOrError =
+-                        mSinks[idx]->write(&buffer[0], mBufferSizeFrames - bufferFramesWritten);
+-                if (framesWrittenOrError >= 0) {
+-                    bufferFramesWritten += framesWrittenOrError;
+-                } else {
+-                    LOG(WARNING) << __func__ << "[" << idx
+-                                 << "]: Error while writing into the pipe: "
+-                                 << framesWrittenOrError;
+-                }
++            if (!mIoThreadIsRunning) return;
++            ssize_t framesWrittenOrError = mSinks[idx]->write(&buffer[0], mBufferSizeFrames);
++            if (framesWrittenOrError < 0) {
++                LOG(WARNING) << __func__ << "[" << idx
++                             << "]: Error while writing into the pipe: " << framesWrittenOrError;
++            } else if (static_cast<size_t>(framesWrittenOrError) < mBufferSizeFrames) {
++                LOG(WARNING) << __func__ << "[" << idx << "]: pipe full, dropping "
++                             << mBufferSizeFrames - framesWrittenOrError << " frames";
+             }
+         } else {
+             // Errors when the stream is being stopped are expected.
+diff --git a/audio/aidl/default/include/core-impl/StreamAlsaMonoPipe.h b/audio/aidl/default/include/core-impl/StreamAlsaMonoPipe.h
+index 98f4d3bd1b..0befa96555 100644
+--- a/audio/aidl/default/include/core-impl/StreamAlsaMonoPipe.h
++++ b/audio/aidl/default/include/core-impl/StreamAlsaMonoPipe.h
+@@ -32,6 +32,8 @@ namespace aidl::android::hardware::audio::core {
+ // transfer() call to be decoupled from the ALSA read/write latency.
+ // Used by StreamPrimary (and any other implementation that needs the pipe path).
+ class StreamAlsaMonoPipe : public StreamAlsaBase {
++    static constexpr size_t kInputPipeBuffers = 4;
++
+   public:
+     StreamAlsaMonoPipe(StreamContext* context, const Metadata& metadata, int readWriteRetries);
+     ~StreamAlsaMonoPipe();
+-- 
+2.53.0
+

@@ -1,15 +1,14 @@
-From 144bceeb2a0003377390bde7db9f5f9943e144be Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 30 Nov 2026 18:06:29 +0100
-Subject: [PATCH 4/4] audio: aidl: default: switch the ALSA device of an active
+Subject: [PATCH 4/9] audio: aidl: default: switch the ALSA device of an active
  primary stream
 
-The ALSA device was only changed on start(), so when the connected
-device changed during playback (headphones unplugged), the stream kept
-writing to the old device until the next standby: silence on the
-speaker. Reopen on the new device at the next transfer.
+The ALSA device only changed on start(), so after unplugging headphones
+during playback the stream kept writing to the old device until standby.
+Reopen on the new device at the next transfer.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: LLM - Claude Opus 5.5
 Change-Id: I99e80aeba52f8d63e25aa6e7949ce07bc295dd79
 ---
  audio/aidl/default/primary/StreamPrimary.cpp | 20 ++++++++++++++++++++

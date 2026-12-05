@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Wed, 2 Dec 2026 20:03:30 +0100
+Subject: [PATCH] health: Read enumerated sysfs values in charging control
+
+Attributes such as the power supply class' charge_behaviour read back
+as a list of every choice with the selected one in brackets, for
+example "[auto] inhibit-charge", while they take the plain value on
+writes. Compare the bracketed choice so that such a node can be used
+as the charging control path.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: I69b9150c774eaf5fce075851acffc78829110ab7
+---
+ health/aidl/default/ChargingControl.cpp | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/health/aidl/default/ChargingControl.cpp b/health/aidl/default/ChargingControl.cpp
+index 6865376..f632524 100644
+--- a/health/aidl/default/ChargingControl.cpp
++++ b/health/aidl/default/ChargingControl.cpp
+@@ -145,6 +145,14 @@ ndk::ScopedAStatus ChargingControl::getChargingEnabled(bool* _aidl_return) {
+ 
+     content = android::base::Trim(content);
+ 
++    // Enumerated sysfs attributes such as the power supply class'
++    // charge_behaviour list every choice and bracket the selected one
++    if (auto start = content.find('['); start != std::string::npos) {
++        if (auto end = content.find(']', start); end != std::string::npos) {
++            content = content.substr(start + 1, end - start - 1);
++        }
++    }
++
+     if (content == mChargingEnabledNode->value_true) {
+         *_aidl_return = true;
+     } else if (content == mChargingEnabledNode->value_false) {
+-- 
+2.53.0
+

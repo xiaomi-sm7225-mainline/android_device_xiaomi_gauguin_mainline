@@ -29,3 +29,12 @@ hardware/interfaces/0006-audio-aidl-default-publish-the-call-routing-of-the-p.pa
 hardware/interfaces/0007-audio-aidl-default-publish-the-call-volume.patch
     The HAL publishes the voice volume in vendor.audio.primary.call_volume;
     audio-mixer-init.sh applies it in the output amplifier during calls.
+hardware/interfaces/0008-audio-aidl-default-use-a-20-ms-nominal-latency-in-th.patch
+    The 85 ms mixer period starves real-time clients: WebRTC calls stutter.
+hardware/interfaces/0009-audio-aidl-default-do-not-throttle-the-ALSA-capture-.patch
+    Without it capture runs at ~87 % of real time: silence inserted every
+    ~170 ms and the capture PCM overruns and restarts every ~6 s.
+
+hardware/lineage/interfaces/0001-health-Read-enumerated-sysfs-values-in-charging-cont.patch
+    The charging control path is charge_behaviour, which reads back as
+    "[auto] inhibit-charge"; without it the HAL cannot match the current mode.

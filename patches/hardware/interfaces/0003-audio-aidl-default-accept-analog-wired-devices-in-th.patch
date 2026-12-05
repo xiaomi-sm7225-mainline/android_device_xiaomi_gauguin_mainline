@@ -1,16 +1,15 @@
-From cc018d91f1bc7db44ee486ada06eec09bc7f9b32 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 30 Nov 2026 18:06:29 +0100
-Subject: [PATCH 3/4] audio: aidl: default: accept analog wired devices in the
+Subject: [PATCH 3/9] audio: aidl: default: accept analog wired devices in the
  primary module
 
-Connecting a wired headset or headphones failed: the base
 Module::populateConnectedDevicePort() refuses every device with a
-connection type. Analog wired devices of the primary module use the
-static profiles of its mix ports (case 2 in Module::connectExternalDevice),
-so there is nothing to populate: accept them.
+connection type, so connecting a wired headset failed. Analog wired
+devices of the primary module use the static mix port profiles; accept
+them.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: LLM - Claude Opus 5.5
 Change-Id: I7cef825696c4c9ae6e7bac7fe9b7655e2cf5d55d
 ---
  audio/aidl/default/ModulePrimary.cpp               | 14 ++++++++++++++

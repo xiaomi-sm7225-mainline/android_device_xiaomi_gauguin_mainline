@@ -1,19 +1,14 @@
-From 87ed24f56ff72529b72d1d377db6c3de8891c72e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Fri, 4 Dec 2026 01:54:13 +0100
-Subject: [PATCH 5/6] audio: aidl: default: accept device-to-device patches
+Subject: [PATCH 5/9] audio: aidl: default: accept device-to-device patches
 
-A patch between two device ports (e.g. a call bridged in hardware:
-Telephony Rx to the earpiece) carries no stream, and device port
-configs need not have a format. setAudioPatch nevertheless computed a
-buffer size from the sink device's config, which fails for a config
-without a format: every such patch was rejected (EX_ILLEGAL_STATE) and
-the audio policy logged "patch panel could not connect device patch,
-error -38".
+setAudioPatch computed a buffer size from the sink device config even
+for device-to-device patches (e.g. a call bridged in hardware), whose
+port configs have no format, so all such patches failed with
+EX_ILLEGAL_STATE. Skip it for patches without a mix port.
 
-Skip the buffer size for patches without a mix port.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: LLM - Claude Opus 5.5
 Change-Id: I52ca8d0c1ec3576f459e17364f6303accd1a95a2
 ---
  audio/aidl/default/Module.cpp | 43 ++++++++++++++++++++++-------------

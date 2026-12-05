@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sat, 5 Dec 2026 16:08:30 +0100
+Subject: [PATCH 8/9] audio: aidl: default: use a 20 ms nominal latency in the
+ primary module
+
+The 85 ms (4096 frames) value suits the virtual device. On hardware,
+mixer periods longer than the buffers of real-time clients such as
+WebRTC (1920 frames) make them underrun every cycle.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: I04be50aad7a753f7c3fa055ce9b40d5f3d8f627b
+---
+ audio/aidl/default/ModulePrimary.cpp | 7 +++----
+ 1 file changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/audio/aidl/default/ModulePrimary.cpp b/audio/aidl/default/ModulePrimary.cpp
+index fdd5d0a438..04931ed899 100644
+--- a/audio/aidl/default/ModulePrimary.cpp
++++ b/audio/aidl/default/ModulePrimary.cpp
+@@ -245,10 +245,9 @@ ndk::ScopedAStatus ModulePrimary::createMmapBuffer(const AudioPortConfig& portCo
+ 
+ int32_t ModulePrimary::getNominalLatencyMs(const AudioPortConfig& portConfig) {
+     static constexpr int32_t kLowLatencyMs = 10;
+-    // 85 ms is chosen considering 4096 frames @ 48 kHz. This is the value which allows
+-    // the virtual Android device implementation to pass CTS. Hardware implementations
+-    // should have significantly lower latency.
+-    static constexpr int32_t kStandardLatencyMs = 85;
++    // Rounded to 1024 frames at 48 kHz; longer mixer periods starve real-time
++    // clients such as WebRTC.
++    static constexpr int32_t kStandardLatencyMs = 20;
+     return hasMmapFlag(portConfig.flags.value()) ? kLowLatencyMs : kStandardLatencyMs;
+ }
+ 
+-- 
+2.53.0
+

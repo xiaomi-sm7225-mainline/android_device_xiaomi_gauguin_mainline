@@ -1,16 +1,15 @@
-From 80f60561799eae9c56662efa926c1b305b9153b5 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Fri, 4 Dec 2026 01:54:13 +0100
-Subject: [PATCH 6/6] audio: aidl: default: publish the call routing of the
+Subject: [PATCH 6/9] audio: aidl: default: publish the call routing of the
  primary module
 
-During a call bridged in hardware the call audio runs in a DSP that the
-vendor setup has to start and route. Publish the devices of the call's
-device-to-device patches: vendor.audio.primary.call ("earpiece",
-"speaker", "headset" or "off") and, as for streams,
+For a call bridged in hardware the vendor setup starts and routes the
+DSP call path. Publish the call devices in vendor.audio.primary.call
+(earpiece, speaker, headset or off) and, as for streams, in
 vendor.audio.primary.out_device and vendor.audio.primary.in_device.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: LLM - Claude Opus 5.5
 Change-Id: If7f94f255df7b2ccd54fc91df6360c446fae1b6c
 ---
  audio/aidl/default/ModulePrimary.cpp          | 80 +++++++++++++++++++
