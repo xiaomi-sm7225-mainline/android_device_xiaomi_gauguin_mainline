@@ -1,4 +1,4 @@
-From c7ea8e9c5ac6d39d8ac0903c10d9542e918ab9bd Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 30 Nov 2026 00:37:09 +0100
 Subject: [PATCH] pcm: use the refined hw params for the buffer size and sw
@@ -18,7 +18,7 @@ audio HAL (libalsautilsv2) stutters continuously.
 
 Use the refined values.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Assisted-by: LLM - Claude Opus 5.5
 Change-Id: I5c8e35094f159602d3ac5ad07c877b06eaf0ba8b
 ---
  src/pcm.c | 12 ++++++------
