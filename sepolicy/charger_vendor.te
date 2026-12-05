@@ -1,3 +1,11 @@
 # Off-mode charger (health HAL --charger). charger_type already reads
-# sysfs_batteryinfo; the gauguin HAL also reads wakeup sources, as in hal.te.
+# sysfs_batteryinfo and opens graphics_device (/dev/dri/card*); the gauguin
+# HAL also reads wakeup sources, as in hal.te.
 allow charger_vendor sysfs_wakeup:file r_file_perms;
+
+# minui looks up /dev/dri/card* (the directory is dri_device).
+allow charger_vendor dri_device:dir r_dir_perms;
+
+# healthd_mode_charger reads the unset ro.charger_mode_autoboot on every
+# power supply update; a denied read gives the same default (false).
+dontaudit charger_vendor default_prop:file read;
