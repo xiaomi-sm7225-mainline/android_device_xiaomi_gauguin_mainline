@@ -6,7 +6,6 @@
 import /vendor/etc/init/hw/init.gauguin.usb.rc
 
 on early-init
-    # kernel modules: none, everything is built in (phase 1)
     mount debugfs debugfs /sys/kernel/debug
 
 on init
@@ -29,7 +28,6 @@ on post-fs-data
     mkdir /data/vendor/nfc 0770 nfc nfc
 
 on boot
-    # Touch firmware and GPU firmware are loaded by the kernel from /vendor/firmware
     swapon_all /vendor/etc/fstab.default
     # drm_hwcomposer (system) sets the panel brightness through sysfs
     chown system system /sys/class/backlight/backlight/brightness
@@ -45,8 +43,8 @@ on charger
     setprop vendor.powerhal.init 1
 
 # BRINGUP: a warm reboot with the ADSP running or the CS35L41 amplifiers out
-# of reset can hang the next boot (notes/board-facts.md). Stop the ADSP and
-# unbind the amplifiers (the driver asserts their reset) before rebooting.
+# of reset can hang the next boot. Stop the ADSP and unbind the amplifiers
+# (the driver asserts their reset) before rebooting.
 on shutdown
     write /sys/bus/i2c/drivers/cs35l41/unbind 0-0041
     write /sys/bus/i2c/drivers/cs35l41/unbind 0-0040
@@ -126,8 +124,7 @@ on property:vendor.audio.primary.in_device=headset
 # Call audio: the DSP voice path (q6voice VoiceMMode1) while the audio HAL
 # bridges a call in hardware. The HAL publishes the call's output device in
 # vendor.audio.primary.call and, as for streams, out_device/in_device for the
-# amplifier and microphone switches above. The kernel has no voice route to
-# the headset (RX codec DMA) yet: such calls use the earpiece.
+# amplifier and microphone switches above.
 # voicehold ends by itself when the call leaves its devices or ends (a stop
 # from init would SIGKILL it and leave the routes on). The voice session's RX
 # port is fixed while it runs: earpiece/speaker (TDM amps) and headset (codec

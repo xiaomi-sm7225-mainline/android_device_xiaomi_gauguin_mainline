@@ -1,6 +1,6 @@
 # Xiaomi gauguin, mainline kernel. Named fstab.default because ABL appends
 # androidboot.fstab_suffix=default. /dev/block/by-name links come from
-# ueventd for the boot device found via androidboot.boot_part_uuid.
+# ueventd for the boot device named by androidboot.boot_devices.
 #
 # Encryption as the official build, on the UFS inline crypto engine (ICE
 # v3.1.0), but with raw keys: there is no HWKM, so no wrappedkey_v0. File

@@ -160,8 +160,6 @@ ndk::ScopedAStatus unsupported() {
 
 }  // namespace
 
-// GnssClient
-
 GnssClient::GnssClient(Gnss* gnss) : LocationAPIClientBase(), mGnss(gnss) {
     LocationCallbacks cb = {};
     cb.size = sizeof(LocationCallbacks);
@@ -200,8 +198,6 @@ void GnssClient::onStopTrackingCb(LocationError error) {
         mGnss->reportStatus(IGnssCallback::GnssStatusValue::ENGINE_OFF);
     }
 }
-
-// Gnss
 
 Gnss::Gnss() {
     mTrackingOptions = TrackingOptions();
@@ -447,7 +443,7 @@ void Gnss::reportCapabilities(LocationCapabilitiesMask mask) {
     if (mask & LOCATION_CAPABILITIES_GNSS_MSA_BIT) caps |= IGnssCallback::CAPABILITY_MSA;
     if (mask & LOCATION_CAPABILITIES_AGPM_BIT) caps |= IGnssCallback::CAPABILITY_LOW_POWER_MODE;
     // Geofencing, measurements, blocklist and corrections need extensions this
-    // service does not provide yet: not advertised.
+    // service does not provide: not advertised.
     LOG(INFO) << "LocationAPI capabilities 0x" << std::hex << mask << " -> 0x" << caps;
     cb->gnssSetCapabilitiesCb(caps);
 }
@@ -514,8 +510,6 @@ void Gnss::reportNmea(const GnssNmeaNotification& nmea) {
 void Gnss::reportStatus(IGnssCallback::GnssStatusValue status) {
     if (auto cb = callback()) cb->gnssStatusCb(status);
 }
-
-// Extensions
 
 ndk::ScopedAStatus Gnss::getExtensionGnssConfiguration(
         std::shared_ptr<IGnssConfiguration>* _aidl_return) {

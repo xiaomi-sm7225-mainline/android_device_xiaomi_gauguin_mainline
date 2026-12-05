@@ -75,7 +75,7 @@ class Modem {
     // Changes the attach profile if it differs; applied at the next attach.
     // The modem keeps its profiles in its EFS.
     bool setAttachProfile(const Profile& p);
-    // Bring-up: changes only the PDP type of the attach profile
+    // For radio-data-test: changes only the PDP type of the attach profile
     bool setAttachPdpType(int pdpType);
     uint32_t rmnetFlags() const { return mRmnetFlags; }
     unsigned linkMtu() const { return mLinkMtu; }

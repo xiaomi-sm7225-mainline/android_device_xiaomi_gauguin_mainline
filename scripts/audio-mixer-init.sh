@@ -235,7 +235,7 @@ lock() { exec 9< "$0" && flock 9 9<&9; }
 unlock() { exec 9<&-; }
 
 # init ignores a start of a oneshot service that is still running, so a
-# property change during a run would be lost (seen: the last of quick call
+# property change during a run would be lost (e.g. the last of quick call
 # volume presses). Apply until the properties stay the same over a run.
 state() {
     echo "$(getprop vendor.audio.primary.out_device) $(getprop vendor.audio.primary.in_device)" \

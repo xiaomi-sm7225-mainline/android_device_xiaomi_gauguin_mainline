@@ -3,7 +3,7 @@
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- Phase 1, for the AOSP example AIDL audio HAL (com.android.hardware.audio).
+<!-- For the AOSP example AIDL audio HAL (com.android.hardware.audio).
      The HAL creates its IModule instances from this file, and audioserver
      waits for every IModule its VINTF fragment declares: default, r_submix,
      bluetooth. primary_audio_policy_configuration.xml is Cuttlefish's,

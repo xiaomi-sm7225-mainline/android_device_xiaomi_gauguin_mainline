@@ -3,22 +3,20 @@
 /*
  * Health HAL for gauguin with the mainline kernel.
  *
- * There is no PM7250B charger (SMB5) or fuel gauge (QG) driver in mainline,
- * so the kernel exposes no battery power_supply. USB presence comes from the
- * TCPM power supply (handled by the generic BatteryMonitor). This service
- * fills in the battery from the PM7250B ADC5 channels:
+ * Mainline has no PM7250B charger (SMB5) or fuel gauge (QG) driver, so there
+ * is no battery power_supply; USB presence comes from the TCPM power supply
+ * (generic BatteryMonitor). The battery is filled in from PM7250B ADC5:
  *   vbat_sns  battery voltage (uV)
  *   die_temp  PMIC die temperature (milli-degC), used as the battery
- *             temperature until the battery thermistor channel is supported.
- *             (chg_temp is not usable: with USB unplugged the charger is off
- *             and it reads bogus high values, which made Android shut down
- *             with "shutdown,thermal,battery".)
- * and estimates the level from the battery profile's OCV table
- * (ocv_table.h). The estimate reads high while charging (IR drop).
+ *             temperature until the thermistor channel is supported
+ *             (chg_temp reads bogus high values with USB unplugged, as the
+ *             charger is off, and triggers "shutdown,thermal,battery").
+ * The level is estimated from the battery profile's OCV table (ocv_table.h)
+ * and reads high while charging (IR drop).
  *
- * Stopgap until proper SMB5/QG drivers exist: with a kernel that has the QG
- * fuel gauge (a power_supply of type Battery), the generic BatteryMonitor
- * reads everything from it and this service changes nothing.
+ * With a kernel that has the QG fuel gauge (a power_supply of type Battery),
+ * the generic BatteryMonitor reads everything from it and this service
+ * changes nothing.
  */
 
 #include <dirent.h>

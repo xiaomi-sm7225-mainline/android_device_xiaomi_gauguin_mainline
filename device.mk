@@ -25,7 +25,6 @@ PRODUCT_SOONG_NAMESPACES += \
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/thermal/thermal_info_config.json:$(TARGET_COPY_OUT_VENDOR)/etc/thermal_info_config.json
 
-# Resource overlays
 DEVICE_PACKAGE_OVERLAYS += $(DEVICE_PATH)/overlay
 
 # Building inside the LineageOS tree: hardware/lineage/compat redefines the
@@ -92,7 +91,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.vulkan.version-1_1.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.version.xml \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml
 
-# Generic / software HALs for phase 1 (no audio, RIL, camera, Wi-Fi yet)
+# Generic / software HALs
 PRODUCT_PACKAGES += \
     android.hardware.health-service.gauguin \
     charger_res_images_vendor \
@@ -131,8 +130,8 @@ PRODUCT_COPY_FILES += \
 # Proximity: Elliptic ultrasound (stock sensors.elliptic) on the ADSP engine
 # of the kernel's q6afe-ultrasound driver (/dev/elliptic0); its audio side is
 # our libnotifyaudiohal + us-proximity (init.gauguin.rc). PARKED: the ADSP
-# does not emit the tone yet (notes/lineage-report.md), so the module is
-# installed but not listed in hals.1_0.conf and no proximity is declared.
+# does not emit the tone, so the module is installed but not listed in
+# hals.1_0.conf and no proximity is declared.
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)/sensors hardware/xiaomi
 PRODUCT_PACKAGES += \
     android.hardware.sensors-service.xiaomi-multihal \
@@ -272,8 +271,7 @@ PRODUCT_VENDOR_PROPERTIES += \
 
 PRODUCT_PACKAGES += Launcher3QuickStep
 
-
-# Audio: AOSP example AIDL audio HAL (no real hardware yet, like Cuttlefish).
+# Audio: AOSP example AIDL audio HAL, as Cuttlefish.
 # Without any audio HAL audioserver crashes in AudioFlinger::onFirstRef and
 # the system_server watchdog kills AudioService's wait in setLowRamDevice.
 PRODUCT_PACKAGES += com.android.hardware.audio
@@ -401,10 +399,8 @@ PRODUCT_VENDOR_PROPERTIES += \
     bluetooth.profile.pan.panu.enabled=true \
     bluetooth.profile.pbap.server.enabled=true
 
-# Codec2: use the AIDL software codec service (media.swcodec). The default
-# selection is HIDL, and there is no hwservicemanager, so no software
-# decoder could be created (only playback offloaded to the HAL worked).
-# Same as Cuttlefish.
+# Codec2: use the AIDL software codec service (media.swcodec) instead of the
+# default HIDL selection, as Cuttlefish.
 PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl
 
 # ADSP: hexagonrpcd serves the sensor PD (and root PD) the files it reads over
