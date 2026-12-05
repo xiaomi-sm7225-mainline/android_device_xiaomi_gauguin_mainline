@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 /* usage: gauguin_fftest <input device name> <ms> */
 #include <dirent.h>
 #include <fcntl.h>

@@ -1,3 +1,8 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
 // Qualcomm SSC sensors HAL, as the official LineageOS gauguin build.
 // Blobs are copied into blobs/ by scripts/aosp-prebuilts.sh from the stock
 // vendor dump (identical to vendor/xiaomi/gauguin); they are not in git.

@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Bring-up tool, using the HAL's code:
  *   radio-data-test call APN [4|6|46] [MUX]   start one data call and keep it
  *                                             up until killed (ip addr/route

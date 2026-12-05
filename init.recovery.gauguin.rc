@@ -1,3 +1,8 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
 # Recovery only: the UI backlight is the mainline backlight class device
 # (not panel0-backlight); in Android vendor_init may not set these.
 on init

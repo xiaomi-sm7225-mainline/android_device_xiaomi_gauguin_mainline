@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Mobile data calls on a QRTR modem with the upstream IPA + rmnet data
  * path, in the way ModemManager does it:
  *  - once per modem boot: DPM Open Port (IPA endpoint IDs from sysfs) and

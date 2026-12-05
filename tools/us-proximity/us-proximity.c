@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * us-proximity: run the ADSP's ultrasound proximity engine.
  *
  * The engine (kernel driver q6afe-ultrasound, "Ultrasound ..." controls) runs

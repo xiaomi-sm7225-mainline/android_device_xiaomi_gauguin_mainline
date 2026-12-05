@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!--
     BRINGUP: stay awake while plugged in. Suspend (s2idle) works, but it drops
     the USB gadget, so adb would be lost at every screen timeout while the
     phone is connected.

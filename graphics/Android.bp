@@ -1,3 +1,8 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
 // Mesa 26.2.7 (freedreno GLES + turnip Vulkan, msm KMD), built from verified
 // upstream sources by gauguin-6.18/scripts/build-mesa-android.sh and copied
 // to ../prebuilts/mesa by scripts/aosp-prebuilts.sh. Same approach as the

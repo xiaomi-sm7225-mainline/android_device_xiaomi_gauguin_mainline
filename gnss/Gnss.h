@@ -1,5 +1,6 @@
 /*
  * AIDL GNSS HAL for gauguin on top of the QTI LocationAPI client.
+ * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 #pragma once

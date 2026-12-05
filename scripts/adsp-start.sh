@@ -1,4 +1,9 @@
 #!/vendor/bin/sh
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
 # Boot the ADSP once /vendor/firmware is available (see init.gauguin.rc).
 for r in /sys/class/remoteproc/*; do
     if [ "$(cat "$r/name")" = adsp ] && [ "$(cat "$r/state")" = offline ]; then

@@ -1,3 +1,7 @@
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
 <!-- qcrild serves the HIDL radio HALs, which FCM 202504 no longer lists;
      the telephony framework still uses them when no AIDL radio is declared. -->
 <compatibility-matrix version="1.0" type="framework">

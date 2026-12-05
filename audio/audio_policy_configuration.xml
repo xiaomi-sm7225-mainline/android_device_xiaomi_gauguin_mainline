@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
 <!-- Phase 1, for the AOSP example AIDL audio HAL (com.android.hardware.audio).
      The HAL creates its IModule instances from this file, and audioserver
      waits for every IModule its VINTF fragment declares: default, r_submix,

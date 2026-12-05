@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Vibrator HAL for the AW8624 LRA haptics driver (mainline aw8624 input
  * device, FF_RUMBLE in closed-loop CONT mode).
  *

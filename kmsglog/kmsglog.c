@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // BRINGUP: copy the kernel log to a file with synchronous (O_DSYNC) writes:
 // everything available is drained from /dev/kmsg and written in one go, so
 // the log on disk is at most one write (a few ms) behind the kernel even

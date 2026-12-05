@@ -1,4 +1,9 @@
 #
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+#
 # Plain AOSP product: only build/make/target makefiles plus this device.
 # Nothing from vendor/lineage, so the tree can move to a pure AOSP checkout.
 #

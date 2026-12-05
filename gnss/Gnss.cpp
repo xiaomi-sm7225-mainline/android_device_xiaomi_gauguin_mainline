@@ -2,6 +2,7 @@
  * AIDL GNSS HAL for gauguin on top of the QTI LocationAPI client.
  * Conversions follow hardware/qcom/sm7250/gps/android/2.1 (GnssAPIClient,
  * LocationUtil, Gnss) so the behaviour matches the official HIDL service.
+ * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 #define LOG_TAG "gnss-gauguin"

@@ -1,3 +1,7 @@
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
 <!-- HALs bring their own VINTF fragments; FCM level as db845c in this tree -->
 <manifest version="1.0" type="device" target-level="7">
 </manifest>

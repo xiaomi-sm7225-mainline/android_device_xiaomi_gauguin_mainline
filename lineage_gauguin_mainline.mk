@@ -1,4 +1,9 @@
 #
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+#
 # LineageOS for the Xiaomi Mi 10T Lite 5G (gauguin) on a mainline-based 6.18
 # kernel. Same hardware enablement as aosp_gauguin_mainline (device.mk), plus
 # the LineageOS phone product (apps, LineageParts, branding) and the device

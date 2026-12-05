@@ -1,3 +1,8 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
 // Runs the q6voice path of a call (see voicehold.c); started by init
 cc_binary {
     name: "voicehold",

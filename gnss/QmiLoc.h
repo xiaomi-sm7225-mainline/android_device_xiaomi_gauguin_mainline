@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // QMI LOC client of our own next to the QTI stack's, for what that stack
 // leaves to the closed xtra-daemon: XTRA injection and network time.
 #pragma once

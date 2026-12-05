@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * libnotifyaudiohal: the audio side of the Elliptic ultrasound proximity
  * sensor (sensors.elliptic.so, a stock blob).
  *

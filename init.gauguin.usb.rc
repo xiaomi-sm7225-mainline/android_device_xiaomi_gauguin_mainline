@@ -1,3 +1,8 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
 # configfs USB gadget for adb/mtp, based on device/linaro/dragonboard
 # init.common.usb.rc. UDC on gauguin: a600000.usb (dwc3).
 

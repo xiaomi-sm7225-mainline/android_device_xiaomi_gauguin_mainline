@@ -1,4 +1,9 @@
 //
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+//
 // Mobile data (AIDL android.hardware.radio.data IRadioData) for a QRTR modem
 // with the upstream IPA + rmnet data path: QMI WDS/WDA/DPM over QRTR, as
 // ModemManager does. The rest of the radio stays with qcrild (ril/); the

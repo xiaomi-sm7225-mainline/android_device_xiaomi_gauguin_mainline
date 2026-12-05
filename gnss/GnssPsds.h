@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // PSDS (XTRA) extension: the framework downloads the XTRA file
 // (LONGTERM_PSDS_SERVER_*) and we inject it into the modem over QMI LOC.
 #pragma once

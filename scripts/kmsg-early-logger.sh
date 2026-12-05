@@ -1,4 +1,9 @@
 #!/vendor/bin/sh
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
 # BRINGUP: early-boot kernel log on /metadata (mounted in the first stage,
 # long before /data). Covers the first 60 s of each boot, written synchronously,
 # capped at 1.5 MiB per boot, last two boots kept (early.0 = this boot).

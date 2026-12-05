@@ -1,5 +1,6 @@
 /*
  * Mapping as in hardware/qcom/sm7250/gps/android/2.1/GnssConfiguration.cpp.
+ * SPDX-FileCopyrightText: The LineageOS Project
  * SPDX-License-Identifier: Apache-2.0
  */
 #define LOG_TAG "gnss-gauguin"

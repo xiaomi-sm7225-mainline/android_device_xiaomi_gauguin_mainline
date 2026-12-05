@@ -1,4 +1,9 @@
 //
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+//
 // Telephony: the official build's Qualcomm RIL (qcrild, HIDL radio 1.5),
 // talking QMI to the modem over QRTR. The blobs are copied into blobs/ by
 // scripts/aosp-prebuilts.sh from vendor/xiaomi/gauguin (not in git); the

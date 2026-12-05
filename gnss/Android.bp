@@ -1,4 +1,9 @@
 //
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+//
 // AIDL GNSS HAL for gauguin on a mainline kernel: a thin android.hardware.gnss
 // (V2) service on top of the QTI location stack the official device builds
 // (device/xiaomi/gauguin/gps, LocationAPI client, matched to the FP4 location

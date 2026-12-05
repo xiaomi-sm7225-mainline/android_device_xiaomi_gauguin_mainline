@@ -1,4 +1,9 @@
 #!/vendor/bin/sh
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
 # BRINGUP: persist the kernel log of every boot on /data (pstore does not
 # survive resets on this device). kmsg.0 = this boot, kmsg.1 = previous, ...
 # Synced every 2 s, so a hang loses at most the last ~2 s.

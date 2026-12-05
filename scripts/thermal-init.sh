@@ -1,4 +1,9 @@
 #!/vendor/bin/sh
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
 # Hand the zones the thermal HAL monitors to the user_space governor: the HAL
 # then programs their trip point and gets a uevent when it is crossed, instead
 # of polling every 2 s. These zones have no cooling maps, so no kernel

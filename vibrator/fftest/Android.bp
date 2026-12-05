@@ -1,3 +1,8 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
 // Bring-up tool: play an FF_RUMBLE effect on an input device by name.
 cc_binary {
     name: "gauguin_fftest",

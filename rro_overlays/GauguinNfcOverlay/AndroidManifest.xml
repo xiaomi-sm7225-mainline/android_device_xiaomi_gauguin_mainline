@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
 <!-- Secure NFC (NFC only while unlocked) on the global SKU, as the official
      build's NfcOverlayM2007J17G. ro.boot.hwc comes from the bootloader. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"

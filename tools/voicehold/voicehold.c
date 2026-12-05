@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * voicehold: run the DSP voice path of a call.
  *
  * The q6voice front end carries no data: the DSP connects the modem and the

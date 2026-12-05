@@ -1,4 +1,9 @@
 #!/vendor/bin/sh
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
 # Mixer state for card 0 (sm7225 q6 card, two CS35L41LV on one TDM link).
 #
 #   audio-mixer-init.sh            watcher: apply the setup at boot and again

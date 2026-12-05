@@ -1,3 +1,8 @@
+//
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
 // Runs the ADSP's ultrasound proximity engine (see us-proximity.c); started by init
 cc_binary {
     name: "us-proximity",

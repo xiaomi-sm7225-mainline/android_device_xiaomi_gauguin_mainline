@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Upstream rmnet links (one netdev per QMAP mux ID) on the IPA netdev,
  * over rtnetlink, and the bits of interface setup netd does not do.
  */

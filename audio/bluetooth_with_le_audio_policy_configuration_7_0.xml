@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
 <!-- Bluetooth Audio HAL Audio Policy Configuration file -->
 <module name="bluetooth" halVersion="2.0">
     <mixPorts>

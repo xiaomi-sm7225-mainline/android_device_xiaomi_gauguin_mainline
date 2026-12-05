@@ -1,4 +1,9 @@
 #
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+#
 # Xiaomi Mi 10T Lite 5G (gauguin), mainline kernel + open graphics.
 # Modelled on device/linaro/dragonboard (db845c).
 #

@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: The LineageOS Project
 // SPDX-License-Identifier: Apache-2.0
 // Generated from the gauguin dtbo battery profile 4574776_Xiaomi_J17_cosmx_4820mAH_PM7250B,
 // qcom,pc-temp-v1-lut (discharge OCV), 25 C column. lut-data is in 0.1 mV.

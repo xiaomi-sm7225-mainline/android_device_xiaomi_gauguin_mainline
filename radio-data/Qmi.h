@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Minimal QMI client over QRTR: finds a QMI service with a QRTR lookup,
  * sends requests (QMI header + TLVs, no QMUX on QRTR) and matches the
  * responses by transaction ID; indications go to a callback.

@@ -1,4 +1,9 @@
 #
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+#
 # Xiaomi Mi 10T Lite 5G (gauguin), mainline-based 6.18 kernel.
 # Values marked "(Lineage tree)" come from device/xiaomi/gauguin/BoardConfig.mk
 # for the same hardware; "(stock boot.img)" from unpack_bootimg of the

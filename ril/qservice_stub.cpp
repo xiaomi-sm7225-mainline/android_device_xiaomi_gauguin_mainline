@@ -1,4 +1,9 @@
 /*
+ * SPDX-FileCopyrightText: The LineageOS Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
  * Stand-in for the QTI display libqservice: the only symbol the Qualcomm RIL
  * uses is IQService::asInterface(), applied to the "display.qservice" binder.
  * That service does not exist here (drm_hwcomposer, no QTI display HAL), so

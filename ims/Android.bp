@@ -1,4 +1,9 @@
 //
+// SPDX-FileCopyrightText: The LineageOS Project
+// SPDX-License-Identifier: Apache-2.0
+//
+
+//
 // VoLTE probe: the official build's IMS pieces (see scripts/aosp-prebuilts.sh,
 // blobs not in git). The modem runs the IMS stack; imsqmidaemon is its QMI
 // client, imsdatadaemon the QMI IMS DCM service the modem asks for the IMS
