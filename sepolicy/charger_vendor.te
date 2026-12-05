@@ -1,0 +1,3 @@
+# Off-mode charger (health HAL --charger). charger_type already reads
+# sysfs_batteryinfo; the gauguin HAL also reads wakeup sources, as in hal.te.
+allow charger_vendor sysfs_wakeup:file r_file_perms;

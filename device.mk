@@ -90,6 +90,7 @@ PRODUCT_COPY_FILES += \
 # Generic / software HALs for phase 1 (no audio, RIL, camera, Wi-Fi yet)
 PRODUCT_PACKAGES += \
     android.hardware.health-service.gauguin \
+    charger_res_images_vendor \
     android.hardware.usb-service.example \
     android.hardware.thermal-service.pixel \
     GauguinWifiOverlay \

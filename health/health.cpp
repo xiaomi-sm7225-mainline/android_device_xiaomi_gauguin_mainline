@@ -25,12 +25,14 @@
 #include <algorithm>
 #include <memory>
 #include <string>
+#include <string_view>
 
 #include <android-base/file.h>
 #include <android-base/logging.h>
 #include <android-base/parseint.h>
 #include <android-base/strings.h>
 #include <android/binder_interface_utils.h>
+#include <health-impl/ChargerUtils.h>
 #include <health-impl/Health.h>
 #include <health/utils.h>
 
@@ -38,6 +40,8 @@
 
 using aidl::android::hardware::health::BatteryHealth;
 using aidl::android::hardware::health::BatteryStatus;
+using aidl::android::hardware::health::charger::ChargerCallback;
+using aidl::android::hardware::health::charger::ChargerModeMain;
 using aidl::android::hardware::health::HalHealthLoop;
 using aidl::android::hardware::health::Health;
 using aidl::android::hardware::health::HealthInfo;
@@ -160,10 +164,14 @@ class HealthGauguin : public Health {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
     auto config = std::make_unique<healthd_config>();
     ::android::hardware::health::InitHealthdConfig(config.get());
     auto binder = ndk::SharedRefBase::make<HealthGauguin>("default", std::move(config));
+    if (argc >= 2 && argv[1] == std::string_view("--charger")) {
+        // Off-mode charging: draw the charger animation (vendor.charger).
+        return ChargerModeMain(binder, std::make_shared<ChargerCallback>(binder));
+    }
     LOG(INFO) << "Starting gauguin health HAL.";
     auto loop = std::make_shared<HalHealthLoop>(binder, binder);
     return loop->StartLoop();
