@@ -20,3 +20,4 @@ ro.vendor.oem.psno                 u:object_r:vendor_sno_prop:s0
 ro.vendor.oem.sno                  u:object_r:vendor_sno_prop:s0
 vendor.ims.                         u:object_r:vendor_ims_prop:s0
 persist.vendor.ims.                 u:object_r:vendor_ims_prop:s0
+ro.vendor.camera.                   u:object_r:vendor_camera_prop:s0

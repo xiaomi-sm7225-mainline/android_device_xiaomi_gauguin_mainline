@@ -98,6 +98,10 @@ PRODUCT_PACKAGES += \
     com.android.hardware.camera.libcamera
 
 $(call soong_config_set,libcamera,ipa,softisp)
+# The HAL falls back to platform ro.camera.* lookups when these are unset
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.camera.req.fmq.size=1048576 \
+    ro.vendor.camera.res.fmq.size=1048576
 
 PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/camera/camera_hal.yaml:$(TARGET_COPY_OUT_VENDOR)/etc/libcamera/camera_hal.yaml \
