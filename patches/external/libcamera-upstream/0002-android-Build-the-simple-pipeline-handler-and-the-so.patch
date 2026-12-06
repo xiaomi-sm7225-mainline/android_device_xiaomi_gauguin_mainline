@@ -1,0 +1,5149 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sun, 6 Dec 2026 01:17:35 +0100
+Subject: [PATCH 2/6] android: Build the simple pipeline handler and the soft
+ ISP
+
+Replace the Raspberry Pi pipeline handlers and IPA modules with the
+simple pipeline handler, the CPU software ISP and the softisp IPA, for
+Qualcomm CAMSS sensors. meson_generated comes from a meson build with
+-Dpipelines=simple -Dipas=softisp -Dsoftisp-gpu=disabled; config.h
+keeps the Android feature flags and uses /vendor paths.
+
+The softisp IPA and its tuning file are added to the provider APEX
+with libcamera.ipa=softisp. backend_default_config.json is dropped:
+it is not defined in this tree. libyuv is the AOSP module name.
+
+Assisted-by: LLM - Claude Opus 5.5
+---
+ Android.bp                                    |  165 +--
+ meson_generated/config.h                      |    9 +-
+ .../include/libcamera/control_ids.h           |   64 -
+ .../include/libcamera/ipa/core.mojom-module   |  Bin 10448 -> 0 bytes
+ .../libcamera/ipa/raspberrypi.mojom-module    |  Bin 32792 -> 0 bytes
+ .../libcamera/ipa/raspberrypi_ipa_interface.h |  377 ------
+ .../libcamera/ipa/raspberrypi_ipa_proxy.h     |  241 ----
+ .../ipa/raspberrypi_ipa_serializer.h          | 1188 -----------------
+ .../libcamera/ipa/softisp_ipa_interface.h     |  120 ++
+ .../include/libcamera/ipa/softisp_ipa_proxy.h |  218 +++
+ .../libcamera/ipa/softisp_ipa_serializer.h    |  110 ++
+ meson_generated/include/libcamera/version.h   |   14 +
+ meson_generated/src/ipa-priv-key.pem          |   28 -
+ meson_generated/src/libcamera/control_ids.cpp |  358 -----
+ meson_generated/src/libcamera/ipa_pub_key.cpp |   66 +-
+ .../libcamera/proxy/raspberrypi_ipa_proxy.cpp |  683 ----------
+ .../src/libcamera/proxy/softisp_ipa_proxy.cpp |  569 ++++++++
+ meson_generated/src/libcamera/version.cpp     |    2 +-
+ .../utils/codegen/ipc/libcamera_templates.zip |  Bin 131676 -> 0 bytes
+ src/android/hal/provider/Android.bp           |    3 +-
+ src/ipa/softisp/data/Android.bp               |   11 +
+ subprojects/.wraplock                         |    0
+ 22 files changed, 1098 insertions(+), 3128 deletions(-)
+ delete mode 100644 meson_generated/include/libcamera/ipa/core.mojom-module
+ delete mode 100644 meson_generated/include/libcamera/ipa/raspberrypi.mojom-module
+ delete mode 100644 meson_generated/include/libcamera/ipa/raspberrypi_ipa_interface.h
+ delete mode 100644 meson_generated/include/libcamera/ipa/raspberrypi_ipa_proxy.h
+ delete mode 100644 meson_generated/include/libcamera/ipa/raspberrypi_ipa_serializer.h
+ create mode 100644 meson_generated/include/libcamera/ipa/softisp_ipa_interface.h
+ create mode 100644 meson_generated/include/libcamera/ipa/softisp_ipa_proxy.h
+ create mode 100644 meson_generated/include/libcamera/ipa/softisp_ipa_serializer.h
+ create mode 100644 meson_generated/include/libcamera/version.h
+ delete mode 100644 meson_generated/src/ipa-priv-key.pem
+ delete mode 100644 meson_generated/src/libcamera/proxy/raspberrypi_ipa_proxy.cpp
+ create mode 100644 meson_generated/src/libcamera/proxy/softisp_ipa_proxy.cpp
+ delete mode 100644 meson_generated/utils/codegen/ipc/libcamera_templates.zip
+ create mode 100644 src/ipa/softisp/data/Android.bp
+ create mode 100644 subprojects/.wraplock
+
+diff --git a/Android.bp b/Android.bp
+index 4bf7e3b2..d3b38200 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -23,7 +23,7 @@ cc_library_shared {
+     name: "libcamera",
+     srcs: [
+         "meson_generated/src/libcamera/*.cpp",
+-        "meson_generated/src/libcamera/proxy/raspberrypi_ipa_proxy.cpp",
++        "meson_generated/src/libcamera/proxy/softisp_ipa_proxy.cpp",
+         "src/libcamera/bayer_format.cpp",
+         "src/libcamera/byte_stream_buffer.cpp",
+         "src/libcamera/camera.cpp",
+@@ -63,9 +63,7 @@ cc_library_shared {
+         "src/libcamera/media_object.cpp",
+         "src/libcamera/media_pipeline.cpp",
+         "src/libcamera/orientation.cpp",
+-        "src/libcamera/pipeline/rpi/common/*.cpp",
+-        "src/libcamera/pipeline/rpi/pisp/pisp.cpp",
+-        "src/libcamera/pipeline/rpi/vc4/vc4.cpp",
++        "src/libcamera/pipeline/simple/simple.cpp",
+         "src/libcamera/pipeline_handler.cpp",
+         "src/libcamera/pixel_format.cpp",
+         "src/libcamera/process.cpp",
+@@ -73,6 +71,11 @@ cc_library_shared {
+         "src/libcamera/request.cpp",
+         "src/libcamera/sensor/*.cpp",
+         "src/libcamera/shared_mem_object.cpp",
++        "src/libcamera/software_isp/benchmark.cpp",
++        "src/libcamera/software_isp/debayer.cpp",
++        "src/libcamera/software_isp/debayer_cpu.cpp",
++        "src/libcamera/software_isp/software_isp.cpp",
++        "src/libcamera/software_isp/swstats_cpu.cpp",
+         "src/libcamera/source_paths.cpp",
+         "src/libcamera/stream.cpp",
+         "src/libcamera/sysfs.cpp",
+@@ -94,10 +97,7 @@ cc_library_shared {
+         "-Wthread-safety",
+         "-std=c++20",
+     ],
+-    shared_libs: [
+-        "libcamera-base",
+-        "libpisp",
+-    ],
++    shared_libs: ["libcamera-base"],
+     static_libs: ["libyaml"],
+     local_include_dirs: [
+         "include",
+@@ -111,7 +111,6 @@ cc_library_shared {
+         "src/libcamera",
+     ],
+     soc_specific: true,
+-    header_libs: ["libpisp_headers"],
+     defaults: ["libcamera-rpi-defaults"],
+ }
+ 
+@@ -137,8 +136,12 @@ cc_library_shared {
+ }
+ 
+ cc_library_shared {
+-    name: "ipa_rpi_vc4",
+-    srcs: ["src/ipa/rpi/vc4/vc4.cpp"],
++    name: "ipa_softisp",
++    srcs: [
++        "src/ipa/softisp/algorithms/*.cpp",
++        "src/ipa/softisp/ipa_context.cpp",
++        "src/ipa/softisp/softisp.cpp",
++    ],
+     cflags: [
+         "-DLIBCAMERA_BASE_PRIVATE",
+         "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST",
+@@ -152,117 +155,19 @@ cc_library_shared {
+         "libcamera-base",
+     ],
+     static_libs: ["libcamera-rpi_src_ipa_libipa_libipa_a"],
+-    whole_static_libs: [
+-        "libcamera-rpi_src_ipa_rpi_cam_helper_librpi_ipa_cam_helper_a",
+-        "libcamera-rpi_src_ipa_rpi_common_librpi_ipa_common_a",
+-        "libcamera-rpi_src_ipa_rpi_controller_librpi_ipa_controller_a",
+-    ],
+     local_include_dirs: [
+         "include",
+         "meson_generated/include",
+         "meson_generated/include/libcamera",
+         "meson_generated/include/libcamera/ipa",
+         "src/ipa",
+-        "src/ipa/rpi",
+-        "src/ipa/rpi/vc4",
++        "src/ipa/softisp",
+     ],
+     soc_specific: true,
+     relative_install_path: "libcamera/ipa",
+     defaults: ["libcamera-rpi-defaults"],
+ }
+ 
+-cc_library_static {
+-    name: "libcamera-rpi_src_ipa_rpi_controller_librpi_ipa_controller_a",
+-    srcs: [
+-        "src/ipa/rpi/controller/*.cpp",
+-        "src/ipa/rpi/controller/rpi/af.cpp",
+-        "src/ipa/rpi/controller/rpi/agc.cpp",
+-        "src/ipa/rpi/controller/rpi/agc_channel.cpp",
+-        "src/ipa/rpi/controller/rpi/alsc.cpp",
+-        "src/ipa/rpi/controller/rpi/awb.cpp",
+-        "src/ipa/rpi/controller/rpi/awb_bayes.cpp",
+-        "src/ipa/rpi/controller/rpi/black_level.cpp",
+-        "src/ipa/rpi/controller/rpi/cac.cpp",
+-        "src/ipa/rpi/controller/rpi/ccm.cpp",
+-        "src/ipa/rpi/controller/rpi/contrast.cpp",
+-        "src/ipa/rpi/controller/rpi/decompand.cpp",
+-        "src/ipa/rpi/controller/rpi/denoise.cpp",
+-        "src/ipa/rpi/controller/rpi/dpc.cpp",
+-        "src/ipa/rpi/controller/rpi/geq.cpp",
+-        "src/ipa/rpi/controller/rpi/hdr.cpp",
+-        "src/ipa/rpi/controller/rpi/lux.cpp",
+-        "src/ipa/rpi/controller/rpi/noise.cpp",
+-        "src/ipa/rpi/controller/rpi/saturation.cpp",
+-        "src/ipa/rpi/controller/rpi/sdn.cpp",
+-        "src/ipa/rpi/controller/rpi/sharpen.cpp",
+-        "src/ipa/rpi/controller/rpi/tonemap.cpp",
+-    ],
+-    cflags: [
+-        "-DLIBCAMERA_BASE_PRIVATE",
+-        "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST",
+-        "-Wextra-semi",
+-        "-Wnon-virtual-dtor",
+-        "-Wthread-safety",
+-        "-std=c++20",
+-    ],
+-    local_include_dirs: [
+-        "include",
+-        "meson_generated/include",
+-        "meson_generated/include/libcamera",
+-        "meson_generated/include/libcamera/ipa",
+-        "src/ipa",
+-        "src/ipa/rpi/controller",
+-    ],
+-    defaults: ["libcamera-rpi-defaults"],
+-}
+-
+-cc_library_static {
+-    name: "libcamera-rpi_src_ipa_rpi_common_librpi_ipa_common_a",
+-    srcs: ["src/ipa/rpi/common/ipa_base.cpp"],
+-    cflags: [
+-        "-DLIBCAMERA_BASE_PRIVATE",
+-        "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST",
+-        "-Wextra-semi",
+-        "-Wnon-virtual-dtor",
+-        "-Wthread-safety",
+-        "-std=c++20",
+-    ],
+-    local_include_dirs: [
+-        "include",
+-        "meson_generated/include",
+-        "meson_generated/include/libcamera",
+-        "meson_generated/include/libcamera/ipa",
+-        "src/ipa/rpi",
+-        "src/ipa/rpi/common",
+-    ],
+-    defaults: ["libcamera-rpi-defaults"],
+-}
+-
+-cc_library_static {
+-    name: "libcamera-rpi_src_ipa_rpi_cam_helper_librpi_ipa_cam_helper_a",
+-    srcs: [
+-        "src/ipa/rpi/cam_helper/*.cpp",
+-        "src/ipa/rpi/cam_helper/imx500_tensor_parser/imx500_tensor_parser.cpp",
+-    ],
+-    cflags: [
+-        "-DLIBCAMERA_BASE_PRIVATE",
+-        "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST",
+-        "-Wextra-semi",
+-        "-Wnon-virtual-dtor",
+-        "-Wthread-safety",
+-        "-std=c++20",
+-    ],
+-    local_include_dirs: [
+-        "include",
+-        "meson_generated/include",
+-        "meson_generated/include/libcamera",
+-        "meson_generated/include/libcamera/ipa",
+-        "src/ipa/rpi",
+-        "src/ipa/rpi/cam_helper",
+-    ],
+-    defaults: ["libcamera-rpi-defaults"],
+-}
+-
+ cc_library_static {
+     name: "libcamera-rpi_src_ipa_libipa_libipa_a",
+     srcs: ["src/ipa/libipa/*.cpp"],
+@@ -284,44 +189,6 @@ cc_library_static {
+     defaults: ["libcamera-rpi-defaults"],
+ }
+ 
+-cc_library_shared {
+-    name: "ipa_rpi_pisp",
+-    srcs: ["src/ipa/rpi/pisp/pisp.cpp"],
+-    cflags: [
+-        "-DLIBCAMERA_BASE_PRIVATE",
+-        "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST",
+-        "-Wextra-semi",
+-        "-Wno-address-of-packed-member",
+-        "-Wnon-virtual-dtor",
+-        "-Wthread-safety",
+-        "-std=c++20",
+-    ],
+-    shared_libs: [
+-        "libcamera",
+-        "libcamera-base",
+-        "libpisp",
+-    ],
+-    static_libs: ["libcamera-rpi_src_ipa_libipa_libipa_a"],
+-    whole_static_libs: [
+-        "libcamera-rpi_src_ipa_rpi_cam_helper_librpi_ipa_cam_helper_a",
+-        "libcamera-rpi_src_ipa_rpi_common_librpi_ipa_common_a",
+-        "libcamera-rpi_src_ipa_rpi_controller_librpi_ipa_controller_a",
+-    ],
+-    local_include_dirs: [
+-        "include",
+-        "meson_generated/include",
+-        "meson_generated/include/libcamera",
+-        "meson_generated/include/libcamera/ipa",
+-        "src/ipa",
+-        "src/ipa/rpi",
+-        "src/ipa/rpi/pisp",
+-    ],
+-    soc_specific: true,
+-    relative_install_path: "libcamera/ipa",
+-    header_libs: ["libpisp_headers"],
+-    defaults: ["libcamera-rpi-defaults"],
+-}
+-
+ cc_library_shared {
+     name: "camera.libcamera",
+     srcs: [
+@@ -349,7 +216,7 @@ cc_library_shared {
+         "libcamera-base",
+         "libexif",
+         "libjpeg",
+-        "libyuv_chromium",
++        "libyuv",
+     ],
+     static_libs: ["libcamera-rpi_src_android_libcamera_metadata_a"],
+     local_include_dirs: [
+diff --git a/meson_generated/config.h b/meson_generated/config.h
+index 21f746e6..7754905a 100644
+--- a/meson_generated/config.h
++++ b/meson_generated/config.h
+@@ -19,13 +19,12 @@
+ 
+ #define HAVE_POSIX_IOCTL 1
+ 
+-#define IPA_CONFIG_DIR "/vendor/etc/libcamera/ipa:/usr/local/share/libcamera/ipa"
++#define IPA_CONFIG_DIR "/vendor/etc/libcamera/ipa"
+ 
+-#define IPA_MODULE_DIR "/usr/local/lib/libcamera/ipa"
++#define IPA_MODULE_DIR "/vendor/lib64/libcamera/ipa"
+ 
+-#define IPA_PROXY_DIR "/usr/local/libexec/libcamera"
++#define IPA_PROXY_DIR "/vendor/libexec/libcamera"
+ 
+-#define LIBCAMERA_DATA_DIR "/usr/local/share/libcamera"
++#define LIBCAMERA_DATA_DIR "/vendor/share/libcamera"
+ 
+ #define LIBCAMERA_SYSCONF_DIR "/vendor/etc/libcamera"
+-
+diff --git a/meson_generated/include/libcamera/control_ids.h b/meson_generated/include/libcamera/control_ids.h
+index 206e851d..b24d0e81 100644
+--- a/meson_generated/include/libcamera/control_ids.h
++++ b/meson_generated/include/libcamera/control_ids.h
+@@ -438,70 +438,6 @@ extern const Control<std::span<const int32_t>> FaceDetectFaceIds;
+ 
+ } /* namespace draft */
+ 
+-namespace rpi {
+-
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS
+-
+-
+-enum {
+-	STATS_OUTPUT_ENABLE = 20001,
+-	BCM2835_STATS_OUTPUT = 20002,
+-	SCALER_CROPS = 20003,
+-	PISP_STATS_OUTPUT = 20004,
+-	SYNC_MODE = 20005,
+-	SYNC_READY = 20006,
+-	SYNC_TIMER = 20007,
+-	SYNC_FRAMES = 20008,
+-	CONTROL_LIST_SEQUENCE = 20009,
+-	CNN_OUTPUT_TENSOR = 20010,
+-	CNN_OUTPUT_TENSOR_INFO = 20011,
+-	CNN_ENABLE_INPUT_TENSOR = 20012,
+-	CNN_INPUT_TENSOR = 20013,
+-	CNN_INPUT_TENSOR_INFO = 20014,
+-	CNN_KPI_INFO = 20015,
+-};
+-
+-
+-extern const Control<bool> StatsOutputEnable;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_STATS_OUTPUT_ENABLE
+-extern const Control<std::span<const uint8_t>> Bcm2835StatsOutput;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_BCM2835_STATS_OUTPUT
+-extern const Control<std::span<const Rectangle>> ScalerCrops;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_SCALER_CROPS
+-extern const Control<std::span<const uint8_t>> PispStatsOutput;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_PISP_STATS_OUTPUT
+-enum SyncModeEnum {
+-	SyncModeOff = 0,
+-	SyncModeServer = 1,
+-	SyncModeClient = 2,
+-};
+-extern const std::array<const ControlValue, 3> SyncModeValues;
+-extern const std::map<std::string, int32_t> SyncModeNameValueMap;
+-extern const Control<int32_t> SyncMode;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_SYNC_MODE
+-extern const Control<bool> SyncReady;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_SYNC_READY
+-extern const Control<int64_t> SyncTimer;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_SYNC_TIMER
+-extern const Control<int32_t> SyncFrames;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_SYNC_FRAMES
+-extern const Control<int64_t> ControlListSequence;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_CONTROL_LIST_SEQUENCE
+-extern const Control<std::span<const float>> CnnOutputTensor;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_CNN_OUTPUT_TENSOR
+-extern const Control<std::span<const uint8_t>> CnnOutputTensorInfo;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_CNN_OUTPUT_TENSOR_INFO
+-extern const Control<bool> CnnEnableInputTensor;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_CNN_ENABLE_INPUT_TENSOR
+-extern const Control<std::span<const uint8_t>> CnnInputTensor;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_CNN_INPUT_TENSOR
+-extern const Control<std::span<const uint8_t>> CnnInputTensorInfo;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_CNN_INPUT_TENSOR_INFO
+-extern const Control<std::span<const int32_t, 2>> CnnKpiInfo;
+-#define LIBCAMERA_HAS_RPI_VENDOR_CONTROLS_CNN_KPI_INFO
+-
+-} /* namespace rpi */
+-
+ namespace debug {
+ 
+ #define LIBCAMERA_HAS_DEBUG_VENDOR_CONTROLS
+diff --git a/meson_generated/include/libcamera/ipa/core.mojom-module b/meson_generated/include/libcamera/ipa/core.mojom-module
+deleted file mode 100644
+index a78fe7dd82b5cd217eeb290a511d97339423532e..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 10448
+zcmd5?|7&Dd6`#zv%w&?daW}MEwXOv<3pVSzcIn2g>2|llCA(vqKoOzFH#2wUzPB^)
+zP2ZO^TUb<DYNFS=;4An?h(9c)DvOGsNG*bjA{GmZ6m7NIQmU+9z;o_>FYnuVwV91H
+zfw`Hv_jB$&_ukJr_uMa^FF*C8xq|!?vjfYp2J<~;GFx-m{J`pXeddemMfK%t{?RY^
+zSNu6q9%?T4#Sz_X_q`4~*4JBYZ2&^Y^r3dFZP_RbRr%r_^8dOCrOr@mLuK_HFno{l
+zn_}E?ZLjS*{zLv8FNo@z{OL!HIz!g>#ci7lJ2lLowM^Hx`sdBAbx|9Frh&@5BpO4_
+zW~RG-NjE!wQ#5pE-Sql>tpz>W7Bdcq;?8=9b#+sBb<30;n~2o)#dNy%GOCMpnVPF_
+zuyxDqU&gxHp5t1Bb%)uy*4H0pHe^=2I_r0^Gor#wZy>+b+m`9LnkhReCN$Tz^_J%{
+zM>XzT(uZrz?!fOYF@e86!L$xkx8-@F3d47ab$oF!HA|T9i^&yPoF25Q8dRT8iz!vX
+zdZgIxiJW!aT(|6wZfbq}56wR0do59ET}B0=AGHl;J1|oCgMUyo9#lVZ@S|B84?zBM
+zK}<lu!{*@U4E{_siJ&^>sy3EuUP}`-wmGzH7rMITwfK~x96um#AtwHU?zldGCol1X
+zO@3&b&jLI7Eus<3oGL!t<hO0}cWv``gWk8p=Lmf6Kpx96&Kq(50e&=S{6qZX{7w)$
+zh9km{!?zRgIT@6mS}yPf_<RgLr)3}bJxSFM#Z_OE%v(A~=v|A-_Co0gZc6EyxY8?@
+zZc-y%2@2xsqV+Zu5tq;icE|xUGq&mT!%b0^RtdQJgIeEX%V?vap~F;{^b;R};b}&*
+z3Pc<a$cdyG2fNk0zUw#n9Zi^$OTkn?1DCM@ZgHD$ERXR=6oAF&J!x8wmzd}dj@ca2
+zTNzZc2cjaa$LD=f0iD?<C<E;j#I$AWJ!v`$08Ya3TA@9G&p6!IO)%f}4eW2i3ZSs;
+zfY<Ps%c2hcqh}7lZ{e@1)$KYAz7|BOrOW?~0a$5dV$k)+g04ToH~AN#$JpzwCf{!I
+zFE#m>m&;th=PU4e5>)-_a=~jc<nbJToL^;%&Dh=AePHHEQ=R~qIn+Af5qkc%q|)OW
+z2s{-u_;r~#LI%G&S~ZNYx*}Lz5v=Y2c#gEy9f%Wn4M#ZZDatB8N#BS~l}GdrtaOS|
+z4+k9wetKDcA`L>i#rRm|Oz&|p9ZAaTqmlBOB4sqy--fA{#G|IV5KVQA9pB#_JD%mw
+z?XV*`<NVptrY}Vt{@iHQ?3M+yX%?(%W{;vm9jOo$=JBBf<`+!mwVVkr4K(TFzy%>>
+z#|6bWQQ>PY8^$P6B#2YlNP$Wr=&d`mm(#p?mEuheTtp3A1kIb*Dc*!4HIiz72azK5
+zy-2b104Z_<L`oo1qC^fwBFc9erLjW6s9-XVNga|Lwo2$|OiK}V1W%U{kvi`mZE*1R
+zL>oB+qt!&&a~ZsP8NB)t!mB6jd6l&xobEwLpLOl^SYeJmb2Ew+2<OcojfzP-j;{{r
+z+9^BEE&#hXWaCpXQ7KzCK7)C?T?UNLDyg>;Cq#>f(Na>mMoszwgDI(8yPnM0wFMH!
+z!<aajc#!1TH9|*YT*|IxdwWw8D!n%~Vb4da>CNovR>Gd%8($yKubeq6H}Y%DbSzuO
+zgIUWuNWyY#OjKY`&icV>R}fRHtjl0$-p)k*V@^8e2a_VqQcOZH?5r?*Mc>@1I1yRJ
+z*4l}7S6hLNHnYQpJI_$3hgjVi+tx0hv6-e6R+fkBQm~VVSFN@27$6HSlVI3aTfMWk
+z6)gN=%@qo4dG642cVbf&N>mACT`Ii_r!~O<$Ai?9A0-BKoTz0A!kP=Z$u2Onw-fH-
+zIMqn7wn>8P1b7;1Ub2BwnW`s9w6;m38zDLt{4^6gH{%;%GHD-q4f6;e8OASU$YWer
+zQn@~o_IBS>Qn@}d=Ivsh^#@8S<0C^2$#BW|p^_@Y6qVx<Qz&(7<XK~F{a8s=K&nDX
+z9U-NDqNJ)IRi&inNU5JHsd11Rr=&hiO8rtv)j+BimkM{Wcau`TR#J74s#8*@NvY?R
+z)C5RPP*V4jQZFc}21qq1sdJH35Uaij62>1fc?pw0WAX|nf5YT8OkT(24NU%l$qh{Y
+z1xeo8hgFWYI;7UVOn^E<hV0v(Xd?$`Z)(C(-jkX}7?6yJobLUj4f1aPXoCi@f3!hM
+z+&|i&OV|@_q+i*an$S7zO-<<GMyrX6aVKHVI0<{k6(Yt>>=_|=z0d1H3`*@8V}*I~
+zY*FvTj&7*<v^wl-Cfu2*-D5#iWKbDD;GWeMHWy^1qg0t+L5XCvHU}q21yN3)jUW7<
+zf^b$|?W;(x>47r}523EWRTS5pCAe6Dv+4Xm>iJ?ekoq0w5rI^=Fw=q5ACy!kkP5?;
+zSRfTFmj46^<KK|vEqw?WjWp5Hw}oM1+)Iy;ArHT$rZ=n2sK@9yh1qMU@Iai}>LqT_
+zfaz<@b>VOyw_TYVv_x^9Da^oqW>@cda9a%bf=fD{!vNMYz6GWYyrYbx;mEBeTq%cp
+zw-CK^#F9_V6QwLQPhlQG&5&d?HBT$4T~PBJNEl0y<WUm=Zyy;VdMj$8rf;7%yQOB@
+zL&NnU(*^`F>qyL?FpriExhY<<?12`)c%j&+Zr+rmP8`?gbMOibY<i#h80HZid~^5s
+zgp%3?2cHB9<0>S197Mp)&iV-6Fe9Qkh??H4Hveb$$VAmMgGUWw0xr3k-Gz55@{I$$
+z6%e&9(_GJ18SrpGRPgFrJ=hp)`F!WR#rQdNHhpJZ)bEZ%enmh^`tg%-%x|(7?s6OM
+z#PK*MYVL(BP87XFbH67bB`?|Bi&+f+F28R40zA0!Gf2c(H{R?^S-cp7fGASz6#`LQ
+zObpd)F~}A^+JKOyw3r;LHwa95F*R5>Xb|4cMhg9h1|^4ctQ^f=q*8J`D+H#zm>SSJ
+z4N9ssMT3$m%@CmCVq!LCNl0Qk4rd|8cW`oXjTU3vH=cnn;nlYBo)}!dr@<#ce4(?@
+zP66MS2OOq=?<asIzA#9^j?yqE1-p}mr5im?z>16M%I=Dx!bvYKribJdfvPT2V{%U}
+zGOgbk0$GMS)1z{K4ldo3^EtS5yBD)KKEtQ^z3{?mjX%J<yu+V{i|fDemyJ&&OYr8&
+z_$DTJzH0my<8#~~7<YkH85oZlpTh)KMdMX0_$wqLXM<z>2?{-Uvm?g!0lxB*56h<2
+zcX%D6e5+`*t$rV__M~4HjZflhG}bw%w_V&st%6q`Fjwnnt_Bb1L{+}2L6_{c=Kl-m
+CKs<&3
+
+diff --git a/meson_generated/include/libcamera/ipa/raspberrypi.mojom-module b/meson_generated/include/libcamera/ipa/raspberrypi.mojom-module
+deleted file mode 100644
+index 730055c8f5b65c2d46d526480c7156b7bba0dbcd..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 32792
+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
+
+diff --git a/meson_generated/include/libcamera/ipa/raspberrypi_ipa_interface.h b/meson_generated/include/libcamera/ipa/raspberrypi_ipa_interface.h
+deleted file mode 100644
+index 645040c5..00000000
+--- a/meson_generated/include/libcamera/ipa/raspberrypi_ipa_interface.h
++++ /dev/null
+@@ -1,377 +0,0 @@
+-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+-/*
+- * Copyright (C) 2020, Google Inc.
+- *
+- * Image Processing Algorithm interface for raspberrypi
+- *
+- * This file is auto-generated. Do not edit.
+- */
+-
+-#pragma once
+-
+-
+-#include <string>
+-#include <type_traits>
+-#include <utility>
+-#include <vector>
+-
+-#include <libcamera/base/flags.h>
+-#include <libcamera/base/signal.h>
+-
+-#include <libcamera/controls.h>
+-#include <libcamera/framebuffer.h>
+-#include <libcamera/geometry.h>
+-
+-#include <libcamera/ipa/core_ipa_interface.h>
+-#include <libcamera/ipa/ipa_interface.h>
+-
+-namespace libcamera {
+-
+-namespace ipa {
+-
+-namespace RPi {
+-
+-
+-
+-const uint32_t MaxLsGridSize = 0x8000;
+-
+-
+-enum class _RPiCmd {
+-	Exit = 0,
+-	Init = 1,
+-	Start = 2,
+-	Stop = 3,
+-	Configure = 4,
+-	MapBuffers = 5,
+-	UnmapBuffers = 6,
+-	PrepareIsp = 7,
+-	ProcessStats = 8,
+-};
+-
+-enum class _RPiEventCmd {
+-	PrepareIspComplete = 1,
+-	ProcessStatsComplete = 2,
+-	MetadataReady = 3,
+-	SetIspControls = 4,
+-	SetDelayedControls = 5,
+-	SetLensControls = 6,
+-	SetCameraTimeout = 7,
+-};
+-
+-
+-struct SensorConfig
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	SensorConfig() = default;
+-
+-	template<
+-		typename T1 = uint32_t,
+-		std::enable_if_t<std::is_convertible_v<T1&&, uint32_t>> * = nullptr
+-	>
+-	SensorConfig(T1 &&_sensorMetadata)
+-		: sensorMetadata(std::forward<T1>(_sensorMetadata))
+-	{
+-	}
+-#endif
+-
+-
+-	uint32_t sensorMetadata{ 0 };
+-};
+-
+-struct InitParams
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	InitParams() = default;
+-
+-	template<
+-		typename T1 = bool,
+-		typename T2 = IPACameraSensorInfo,
+-		typename T3 = float,
+-		typename T4 = SharedFD,
+-		typename T5 = SharedFD,
+-		std::enable_if_t<std::is_convertible_v<T1&&, bool>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T2&&, IPACameraSensorInfo>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T3&&, float>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T4&&, SharedFD>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T5&&, SharedFD>> * = nullptr
+-	>
+-	InitParams(T1 &&_lensPresent, T2 &&_sensorInfo, T3 &&_controllerMinFrameDurationUs, T4 &&_fe, T5 &&_be)
+-		: lensPresent(std::forward<T1>(_lensPresent))
+-		, sensorInfo(std::forward<T2>(_sensorInfo))
+-		, controllerMinFrameDurationUs(std::forward<T3>(_controllerMinFrameDurationUs))
+-		, fe(std::forward<T4>(_fe))
+-		, be(std::forward<T5>(_be))
+-	{
+-	}
+-#endif
+-
+-
+-	bool lensPresent{ 0 };
+-	IPACameraSensorInfo sensorInfo;
+-	float controllerMinFrameDurationUs{ 0 };
+-	SharedFD fe{ -1 };
+-	SharedFD be{ -1 };
+-};
+-
+-struct InitResult
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	InitResult() = default;
+-
+-	template<
+-		typename T1 = SensorConfig,
+-		typename T2 = ControlInfoMap,
+-		std::enable_if_t<std::is_convertible_v<T1&&, SensorConfig>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T2&&, ControlInfoMap>> * = nullptr
+-	>
+-	InitResult(T1 &&_sensorConfig, T2 &&_controlInfo)
+-		: sensorConfig(std::forward<T1>(_sensorConfig))
+-		, controlInfo(std::forward<T2>(_controlInfo))
+-	{
+-	}
+-#endif
+-
+-
+-	SensorConfig sensorConfig;
+-	ControlInfoMap controlInfo;
+-};
+-
+-struct BufferIds
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	BufferIds() = default;
+-
+-	template<
+-		typename T1 = uint32_t,
+-		typename T2 = uint32_t,
+-		typename T3 = uint32_t,
+-		std::enable_if_t<std::is_convertible_v<T1&&, uint32_t>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T2&&, uint32_t>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T3&&, uint32_t>> * = nullptr
+-	>
+-	BufferIds(T1 &&_bayer, T2 &&_embedded, T3 &&_stats)
+-		: bayer(std::forward<T1>(_bayer))
+-		, embedded(std::forward<T2>(_embedded))
+-		, stats(std::forward<T3>(_stats))
+-	{
+-	}
+-#endif
+-
+-
+-	uint32_t bayer{ 0 };
+-	uint32_t embedded{ 0 };
+-	uint32_t stats{ 0 };
+-};
+-
+-struct ConfigParams
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	ConfigParams() = default;
+-
+-	template<
+-		typename T1 = uint32_t,
+-		typename T2 = ControlInfoMap,
+-		typename T3 = ControlInfoMap,
+-		typename T4 = ControlInfoMap,
+-		typename T5 = SharedFD,
+-		std::enable_if_t<std::is_convertible_v<T1&&, uint32_t>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T2&&, ControlInfoMap>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T3&&, ControlInfoMap>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T4&&, ControlInfoMap>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T5&&, SharedFD>> * = nullptr
+-	>
+-	ConfigParams(T1 &&_transform, T2 &&_sensorControls, T3 &&_ispControls, T4 &&_lensControls, T5 &&_lsTableHandle)
+-		: transform(std::forward<T1>(_transform))
+-		, sensorControls(std::forward<T2>(_sensorControls))
+-		, ispControls(std::forward<T3>(_ispControls))
+-		, lensControls(std::forward<T4>(_lensControls))
+-		, lsTableHandle(std::forward<T5>(_lsTableHandle))
+-	{
+-	}
+-#endif
+-
+-
+-	uint32_t transform{ 0 };
+-	ControlInfoMap sensorControls;
+-	ControlInfoMap ispControls;
+-	ControlInfoMap lensControls;
+-	SharedFD lsTableHandle{ -1 };
+-};
+-
+-struct ConfigResult
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	ConfigResult() = default;
+-
+-	template<
+-		typename T1 = float,
+-		typename T2 = ControlInfoMap,
+-		typename T3 = ControlList,
+-		typename T4 = ControlList,
+-		std::enable_if_t<std::is_convertible_v<T1&&, float>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T2&&, ControlInfoMap>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T3&&, ControlList>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T4&&, ControlList>> * = nullptr
+-	>
+-	ConfigResult(T1 &&_modeSensitivity, T2 &&_controlInfo, T3 &&_sensorControls, T4 &&_lensControls)
+-		: modeSensitivity(std::forward<T1>(_modeSensitivity))
+-		, controlInfo(std::forward<T2>(_controlInfo))
+-		, sensorControls(std::forward<T3>(_sensorControls))
+-		, lensControls(std::forward<T4>(_lensControls))
+-	{
+-	}
+-#endif
+-
+-
+-	float modeSensitivity{ 0 };
+-	ControlInfoMap controlInfo;
+-	ControlList sensorControls;
+-	ControlList lensControls;
+-};
+-
+-struct StartResult
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	StartResult() = default;
+-
+-	template<
+-		typename T1 = ControlList,
+-		typename T2 = int32_t,
+-		typename T3 = int32_t,
+-		std::enable_if_t<std::is_convertible_v<T1&&, ControlList>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T2&&, int32_t>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T3&&, int32_t>> * = nullptr
+-	>
+-	StartResult(T1 &&_controls, T2 &&_startupFrameCount, T3 &&_invalidFrameCount)
+-		: controls(std::forward<T1>(_controls))
+-		, startupFrameCount(std::forward<T2>(_startupFrameCount))
+-		, invalidFrameCount(std::forward<T3>(_invalidFrameCount))
+-	{
+-	}
+-#endif
+-
+-
+-	ControlList controls;
+-	int32_t startupFrameCount{ 0 };
+-	int32_t invalidFrameCount{ 0 };
+-};
+-
+-struct PrepareParams
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	PrepareParams() = default;
+-
+-	template<
+-		typename T1 = BufferIds,
+-		typename T2 = ControlList,
+-		typename T3 = ControlList,
+-		typename T4 = uint32_t,
+-		typename T5 = uint32_t,
+-		std::enable_if_t<std::is_convertible_v<T1&&, BufferIds>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T2&&, ControlList>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T3&&, ControlList>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T4&&, uint32_t>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T5&&, uint32_t>> * = nullptr
+-	>
+-	PrepareParams(T1 &&_buffers, T2 &&_sensorControls, T3 &&_requestControls, T4 &&_ipaContext, T5 &&_delayContext)
+-		: buffers(std::forward<T1>(_buffers))
+-		, sensorControls(std::forward<T2>(_sensorControls))
+-		, requestControls(std::forward<T3>(_requestControls))
+-		, ipaContext(std::forward<T4>(_ipaContext))
+-		, delayContext(std::forward<T5>(_delayContext))
+-	{
+-	}
+-#endif
+-
+-
+-	BufferIds buffers;
+-	ControlList sensorControls;
+-	ControlList requestControls;
+-	uint32_t ipaContext{ 0 };
+-	uint32_t delayContext{ 0 };
+-};
+-
+-struct ProcessParams
+-{
+-public:
+-#ifndef __DOXYGEN__
+-	ProcessParams() = default;
+-
+-	template<
+-		typename T1 = BufferIds,
+-		typename T2 = uint32_t,
+-		std::enable_if_t<std::is_convertible_v<T1&&, BufferIds>> * = nullptr,
+-		std::enable_if_t<std::is_convertible_v<T2&&, uint32_t>> * = nullptr
+-	>
+-	ProcessParams(T1 &&_buffers, T2 &&_ipaContext)
+-		: buffers(std::forward<T1>(_buffers))
+-		, ipaContext(std::forward<T2>(_ipaContext))
+-	{
+-	}
+-#endif
+-
+-
+-	BufferIds buffers;
+-	uint32_t ipaContext{ 0 };
+-};
+-
+-class IPARPiInterface : public IPAInterface
+-{
+-public:
+-
+-	virtual int32_t init(
+-		const IPASettings &settings,
+-		const InitParams &params,
+-		InitResult *result) = 0;
+-
+-	virtual void start(
+-		const ControlList &controls,
+-		StartResult *result) = 0;
+-
+-	virtual void stop() = 0;
+-
+-	virtual int32_t configure(
+-		const IPACameraSensorInfo &sensorInfo,
+-		const ConfigParams &params,
+-		ConfigResult *result) = 0;
+-
+-	virtual void mapBuffers(
+-		const std::vector<libcamera::IPABuffer> &buffers) = 0;
+-
+-	virtual void unmapBuffers(
+-		const std::vector<uint32_t> &ids) = 0;
+-
+-	virtual void prepareIsp(
+-		const PrepareParams &params) = 0;
+-
+-	virtual void processStats(
+-		const ProcessParams &params) = 0;
+-
+-	Signal<const BufferIds &, bool> prepareIspComplete;
+-
+-	Signal<const BufferIds &> processStatsComplete;
+-
+-	Signal<const ControlList &> metadataReady;
+-
+-	Signal<const ControlList &> setIspControls;
+-
+-	Signal<const ControlList &, uint32_t> setDelayedControls;
+-
+-	Signal<const ControlList &> setLensControls;
+-
+-	Signal<uint32_t> setCameraTimeout;
+-};
+-
+-} /* namespace RPi */
+-
+-} /* namespace ipa */
+-
+-} /* namespace libcamera */
+\ No newline at end of file
+diff --git a/meson_generated/include/libcamera/ipa/raspberrypi_ipa_proxy.h b/meson_generated/include/libcamera/ipa/raspberrypi_ipa_proxy.h
+deleted file mode 100644
+index e878a47f..00000000
+--- a/meson_generated/include/libcamera/ipa/raspberrypi_ipa_proxy.h
++++ /dev/null
+@@ -1,241 +0,0 @@
+-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+-/*
+- * Copyright (C) 2020, Google Inc.
+- *
+- * Image Processing Algorithm proxy for raspberrypi
+- *
+- * This file is auto-generated. Do not edit.
+- */
+-
+-#pragma once
+-
+-#include <libcamera/ipa/ipa_interface.h>
+-#include <libcamera/ipa/raspberrypi_ipa_interface.h>
+-
+-#include <libcamera/base/object.h>
+-#include <libcamera/base/thread.h>
+-
+-#include "libcamera/internal/control_serializer.h"
+-#include "libcamera/internal/ipa_proxy.h"
+-#include "libcamera/internal/ipc_pipe.h"
+-#include "libcamera/internal/ipc_pipe_unixsocket.h"
+-#include "libcamera/internal/ipc_unixsocket.h"
+-
+-namespace libcamera {
+-
+-namespace ipa {
+-
+-namespace RPi {
+-
+-
+-class IPAProxyRPiThreaded;
+-class IPAProxyRPiIsolated;
+-
+-class IPAProxyRPi : public IPAProxy, public IPARPiInterface, public Object
+-{
+-public:
+-	static constexpr const char *name() { return "raspberrypi"; }
+-
+-	using Threaded = IPAProxyRPiThreaded;
+-	using Isolated = IPAProxyRPiIsolated;
+-
+-protected:
+-	using IPAProxy::IPAProxy;
+-};
+-
+-class IPAProxyRPiThreaded : public IPAProxyRPi
+-{
+-public:
+-	IPAProxyRPiThreaded(IPAModule *ipam, const CameraManager &cm);
+-	~IPAProxyRPiThreaded();
+-
+-
+-        int32_t init(
+-        	const IPASettings &settings,
+-        	const InitParams &params,
+-        	InitResult *result) override;
+-
+-        void start(
+-        	const ControlList &controls,
+-        	StartResult *result) override;
+-
+-        void stop() override;
+-
+-        int32_t configure(
+-        	const IPACameraSensorInfo &sensorInfo,
+-        	const ConfigParams &params,
+-        	ConfigResult *result) override;
+-
+-        void mapBuffers(
+-        	const std::vector<libcamera::IPABuffer> &buffers) override;
+-
+-        void unmapBuffers(
+-        	const std::vector<uint32_t> &ids) override;
+-
+-        void prepareIsp(
+-        	const PrepareParams &params) override;
+-
+-        void processStats(
+-        	const ProcessParams &params) override;
+-
+-
+-private:
+-
+-        void prepareIspCompleteHandler(
+-        	const BufferIds &buffers,
+-        	const bool stitchSwapBuffers);
+-
+-        void processStatsCompleteHandler(
+-        	const BufferIds &buffers);
+-
+-        void metadataReadyHandler(
+-        	const ControlList &metadata);
+-
+-        void setIspControlsHandler(
+-        	const ControlList &controls);
+-
+-        void setDelayedControlsHandler(
+-        	const ControlList &controls,
+-        	const uint32_t delayContext);
+-
+-        void setLensControlsHandler(
+-        	const ControlList &controls);
+-
+-        void setCameraTimeoutHandler(
+-        	const uint32_t maxFrameLengthMs);
+-
+-
+-	/* Helper class to invoke async functions in another thread. */
+-	class ThreadProxy : public Object
+-	{
+-	public:
+-		ThreadProxy()
+-			: ipa_(nullptr)
+-		{
+-		}
+-
+-		void setIPA(IPARPiInterface *ipa)
+-		{
+-			ipa_ = ipa;
+-		}
+-
+-		void stop()
+-		{
+-			ipa_->stop();
+-		}
+-
+-		void start(
+-                	const ControlList &controls,
+-                	StartResult *result)
+-		{
+-			ipa_->start(controls, result);
+-		}
+-		void prepareIsp(
+-                	const PrepareParams &params)
+-		{
+-			ipa_->prepareIsp(params);
+-		}
+-		void processStats(
+-                	const ProcessParams &params)
+-		{
+-			ipa_->processStats(params);
+-		}
+-
+-	private:
+-		IPARPiInterface *ipa_;
+-	};
+-
+-	Thread thread_;
+-	ThreadProxy proxy_;
+-	std::unique_ptr<IPARPiInterface> ipa_;
+-};
+-
+-class IPAProxyRPiIsolated : public IPAProxyRPi
+-{
+-public:
+-	IPAProxyRPiIsolated(IPAModule *ipam, const CameraManager &cm);
+-	~IPAProxyRPiIsolated();
+-
+-
+-        int32_t init(
+-        	const IPASettings &settings,
+-        	const InitParams &params,
+-        	InitResult *result) override;
+-
+-        void start(
+-        	const ControlList &controls,
+-        	StartResult *result) override;
+-
+-        void stop() override;
+-
+-        int32_t configure(
+-        	const IPACameraSensorInfo &sensorInfo,
+-        	const ConfigParams &params,
+-        	ConfigResult *result) override;
+-
+-        void mapBuffers(
+-        	const std::vector<libcamera::IPABuffer> &buffers) override;
+-
+-        void unmapBuffers(
+-        	const std::vector<uint32_t> &ids) override;
+-
+-        void prepareIsp(
+-        	const PrepareParams &params) override;
+-
+-        void processStats(
+-        	const ProcessParams &params) override;
+-
+-
+-private:
+-	void recvMessage(const IPCMessage &data);
+-
+-
+-	void prepareIspCompleteHandler(
+-		std::vector<uint8_t>::const_iterator data,
+-		size_t dataSize,
+-		const std::vector<SharedFD> &fds);
+-
+-	void processStatsCompleteHandler(
+-		std::vector<uint8_t>::const_iterator data,
+-		size_t dataSize,
+-		const std::vector<SharedFD> &fds);
+-
+-	void metadataReadyHandler(
+-		std::vector<uint8_t>::const_iterator data,
+-		size_t dataSize,
+-		const std::vector<SharedFD> &fds);
+-
+-	void setIspControlsHandler(
+-		std::vector<uint8_t>::const_iterator data,
+-		size_t dataSize,
+-		const std::vector<SharedFD> &fds);
+-
+-	void setDelayedControlsHandler(
+-		std::vector<uint8_t>::const_iterator data,
+-		size_t dataSize,
+-		const std::vector<SharedFD> &fds);
+-
+-	void setLensControlsHandler(
+-		std::vector<uint8_t>::const_iterator data,
+-		size_t dataSize,
+-		const std::vector<SharedFD> &fds);
+-
+-	void setCameraTimeoutHandler(
+-		std::vector<uint8_t>::const_iterator data,
+-		size_t dataSize,
+-		const std::vector<SharedFD> &fds);
+-
+-
+-	std::unique_ptr<IPCPipeUnixSocket> ipc_;
+-
+-	ControlSerializer controlSerializer_;
+-
+-
+-	uint32_t seq_;
+-};
+-
+-} /* namespace RPi */
+-
+-} /* namespace ipa */
+-
+-} /* namespace libcamera */
+\ No newline at end of file
+diff --git a/meson_generated/include/libcamera/ipa/raspberrypi_ipa_serializer.h b/meson_generated/include/libcamera/ipa/raspberrypi_ipa_serializer.h
+deleted file mode 100644
+index 45aee50e..00000000
+--- a/meson_generated/include/libcamera/ipa/raspberrypi_ipa_serializer.h
++++ /dev/null
+@@ -1,1188 +0,0 @@
+-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+-/*
+- * Copyright (C) 2020, Google Inc.
+- *
+- * Image Processing Algorithm data serializer for raspberrypi
+- *
+- * This file is auto-generated. Do not edit.
+- */
+-
+-#pragma once
+-
+-#include <tuple>
+-#include <vector>
+-
+-#include <libcamera/ipa/raspberrypi_ipa_interface.h>
+-#include <libcamera/ipa/core_ipa_serializer.h>
+-
+-#include "libcamera/internal/control_serializer.h"
+-#include "libcamera/internal/ipa_data_serializer.h"
+-
+-namespace libcamera {
+-
+-LOG_DECLARE_CATEGORY(IPADataSerializer)
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::SensorConfig>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::SensorConfig &data,
+-		  [[maybe_unused]] ControlSerializer *cs = nullptr)
+-	{
+-		std::vector<uint8_t> retData;
+-
+-		std::vector<uint8_t> sensorMetadata;
+-		std::tie(sensorMetadata, std::ignore) =
+-			IPADataSerializer<uint32_t>::serialize(data.sensorMetadata);
+-		retData.insert(retData.end(), sensorMetadata.begin(), sensorMetadata.end());
+-
+-		return {retData, {}};
+-	}
+-
+-	static ipa::RPi::SensorConfig
+-	deserialize(std::vector<uint8_t> &data,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::SensorConfig>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::SensorConfig
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] ControlSerializer *cs = nullptr)
+-	{
+-		ipa::RPi::SensorConfig ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorMetadata"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.sensorMetadata = IPADataSerializer<uint32_t>::deserialize(m, m + 4);
+-
+-		return ret;
+-	}
+-
+-	static ipa::RPi::SensorConfig
+-	deserialize(std::vector<uint8_t> &data,
+-		    [[maybe_unused]] std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::SensorConfig>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-	static ipa::RPi::SensorConfig
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsBegin,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsEnd,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::SensorConfig>::deserialize(dataBegin, dataEnd, cs);
+-	}
+-};
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::InitParams>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::InitParams &data,
+-		  [[maybe_unused]] ControlSerializer *cs = nullptr)
+-	{
+-		std::vector<uint8_t> retData;
+-		std::vector<SharedFD> retFds;
+-
+-		std::vector<uint8_t> lensPresent;
+-		std::tie(lensPresent, std::ignore) =
+-			IPADataSerializer<bool>::serialize(data.lensPresent);
+-		retData.insert(retData.end(), lensPresent.begin(), lensPresent.end());
+-
+-		std::vector<uint8_t> sensorInfo;
+-		std::tie(sensorInfo, std::ignore) =
+-			IPADataSerializer<libcamera::IPACameraSensorInfo>::serialize(data.sensorInfo, cs);
+-		appendPOD<uint32_t>(retData, sensorInfo.size());
+-		retData.insert(retData.end(), sensorInfo.begin(), sensorInfo.end());
+-
+-		std::vector<uint8_t> controllerMinFrameDurationUs;
+-		std::tie(controllerMinFrameDurationUs, std::ignore) =
+-			IPADataSerializer<float>::serialize(data.controllerMinFrameDurationUs);
+-		retData.insert(retData.end(), controllerMinFrameDurationUs.begin(), controllerMinFrameDurationUs.end());
+-
+-		std::vector<uint8_t> fe;
+-		std::vector<SharedFD> feFds;
+-		std::tie(fe, feFds) =
+-			IPADataSerializer<SharedFD>::serialize(data.fe);
+-		retData.insert(retData.end(), fe.begin(), fe.end());
+-		retFds.insert(retFds.end(), feFds.begin(), feFds.end());
+-
+-		std::vector<uint8_t> be;
+-		std::vector<SharedFD> beFds;
+-		std::tie(be, beFds) =
+-			IPADataSerializer<SharedFD>::serialize(data.be);
+-		retData.insert(retData.end(), be.begin(), be.end());
+-		retFds.insert(retFds.end(), beFds.begin(), beFds.end());
+-
+-		return {retData, retFds};
+-	}
+-
+-	static ipa::RPi::InitParams
+-	deserialize(std::vector<uint8_t> &data,
+-		    std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::InitParams>::deserialize(data.cbegin(), data.cend(), fds.cbegin(), fds.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::InitParams
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    std::vector<SharedFD>::const_iterator fdsBegin,
+-		    std::vector<SharedFD>::const_iterator fdsEnd,
+-		    [[maybe_unused]] ControlSerializer *cs = nullptr)
+-	{
+-		ipa::RPi::InitParams ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-		std::vector<SharedFD>::const_iterator n = fdsBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-		[[maybe_unused]] size_t fdsSize = std::distance(fdsBegin, fdsEnd);
+-
+-		if (dataSize < 1) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "lensPresent"
+-				<< ": not enough data, expected "
+-				<< (1) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.lensPresent = IPADataSerializer<bool>::deserialize(m, m + 1);
+-		m += 1;
+-		dataSize -= 1;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorInfoSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t sensorInfoSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < sensorInfoSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorInfo"
+-				<< ": not enough data, expected "
+-				<< (sensorInfoSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.sensorInfo =
+-			IPADataSerializer<libcamera::IPACameraSensorInfo>::deserialize(m, m + sensorInfoSize, cs);
+-		m += sensorInfoSize;
+-		dataSize -= sensorInfoSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "controllerMinFrameDurationUs"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.controllerMinFrameDurationUs = IPADataSerializer<float>::deserialize(m, m + 4);
+-		m += 4;
+-		dataSize -= 4;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "fe"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.fe = IPADataSerializer<SharedFD>::deserialize(m, m + 4, n, n + 1, cs);
+-		m += 4;
+-		dataSize -= 4;
+-		n += ret.fe.isValid() ? 1 : 0;
+-		fdsSize -= ret.fe.isValid() ? 1 : 0;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "be"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.be = IPADataSerializer<SharedFD>::deserialize(m, m + 4, n, n + 1, cs);
+-
+-		return ret;
+-	}
+-};
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::InitResult>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::InitResult &data,
+-		  ControlSerializer *cs)
+-	{
+-		std::vector<uint8_t> retData;
+-
+-		std::vector<uint8_t> sensorConfig;
+-		std::tie(sensorConfig, std::ignore) =
+-			IPADataSerializer<ipa::RPi::SensorConfig>::serialize(data.sensorConfig, cs);
+-		appendPOD<uint32_t>(retData, sensorConfig.size());
+-		retData.insert(retData.end(), sensorConfig.begin(), sensorConfig.end());
+-
+-		if (data.controlInfo.size() > 0) {
+-			std::vector<uint8_t> controlInfo;
+-			std::tie(controlInfo, std::ignore) =
+-				IPADataSerializer<ControlInfoMap>::serialize(data.controlInfo, cs);
+-			appendPOD<uint32_t>(retData, controlInfo.size());
+-			retData.insert(retData.end(), controlInfo.begin(), controlInfo.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		return {retData, {}};
+-	}
+-
+-	static ipa::RPi::InitResult
+-	deserialize(std::vector<uint8_t> &data,
+-		    ControlSerializer *cs)
+-	{
+-		return IPADataSerializer<ipa::RPi::InitResult>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::InitResult
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    ControlSerializer *cs)
+-	{
+-		ipa::RPi::InitResult ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorConfigSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t sensorConfigSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < sensorConfigSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorConfig"
+-				<< ": not enough data, expected "
+-				<< (sensorConfigSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.sensorConfig =
+-			IPADataSerializer<ipa::RPi::SensorConfig>::deserialize(m, m + sensorConfigSize, cs);
+-		m += sensorConfigSize;
+-		dataSize -= sensorConfigSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "controlInfoSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t controlInfoSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < controlInfoSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "controlInfo"
+-				<< ": not enough data, expected "
+-				<< (controlInfoSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (controlInfoSize > 0)
+-			ret.controlInfo =
+-				IPADataSerializer<ControlInfoMap>::deserialize(m, m + controlInfoSize, cs);
+-
+-		return ret;
+-	}
+-
+-	static ipa::RPi::InitResult
+-	deserialize(std::vector<uint8_t> &data,
+-		    [[maybe_unused]] std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::InitResult>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-	static ipa::RPi::InitResult
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsBegin,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsEnd,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::InitResult>::deserialize(dataBegin, dataEnd, cs);
+-	}
+-};
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::BufferIds>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::BufferIds &data,
+-		  [[maybe_unused]] ControlSerializer *cs = nullptr)
+-	{
+-		std::vector<uint8_t> retData;
+-
+-		std::vector<uint8_t> bayer;
+-		std::tie(bayer, std::ignore) =
+-			IPADataSerializer<uint32_t>::serialize(data.bayer);
+-		retData.insert(retData.end(), bayer.begin(), bayer.end());
+-
+-		std::vector<uint8_t> embedded;
+-		std::tie(embedded, std::ignore) =
+-			IPADataSerializer<uint32_t>::serialize(data.embedded);
+-		retData.insert(retData.end(), embedded.begin(), embedded.end());
+-
+-		std::vector<uint8_t> stats;
+-		std::tie(stats, std::ignore) =
+-			IPADataSerializer<uint32_t>::serialize(data.stats);
+-		retData.insert(retData.end(), stats.begin(), stats.end());
+-
+-		return {retData, {}};
+-	}
+-
+-	static ipa::RPi::BufferIds
+-	deserialize(std::vector<uint8_t> &data,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::BufferIds>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::BufferIds
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] ControlSerializer *cs = nullptr)
+-	{
+-		ipa::RPi::BufferIds ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "bayer"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.bayer = IPADataSerializer<uint32_t>::deserialize(m, m + 4);
+-		m += 4;
+-		dataSize -= 4;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "embedded"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.embedded = IPADataSerializer<uint32_t>::deserialize(m, m + 4);
+-		m += 4;
+-		dataSize -= 4;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "stats"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.stats = IPADataSerializer<uint32_t>::deserialize(m, m + 4);
+-
+-		return ret;
+-	}
+-
+-	static ipa::RPi::BufferIds
+-	deserialize(std::vector<uint8_t> &data,
+-		    [[maybe_unused]] std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::BufferIds>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-	static ipa::RPi::BufferIds
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsBegin,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsEnd,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::BufferIds>::deserialize(dataBegin, dataEnd, cs);
+-	}
+-};
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::ConfigParams>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::ConfigParams &data,
+-		  ControlSerializer *cs)
+-	{
+-		std::vector<uint8_t> retData;
+-		std::vector<SharedFD> retFds;
+-
+-		std::vector<uint8_t> transform;
+-		std::tie(transform, std::ignore) =
+-			IPADataSerializer<uint32_t>::serialize(data.transform);
+-		retData.insert(retData.end(), transform.begin(), transform.end());
+-
+-		if (data.sensorControls.size() > 0) {
+-			std::vector<uint8_t> sensorControls;
+-			std::tie(sensorControls, std::ignore) =
+-				IPADataSerializer<ControlInfoMap>::serialize(data.sensorControls, cs);
+-			appendPOD<uint32_t>(retData, sensorControls.size());
+-			retData.insert(retData.end(), sensorControls.begin(), sensorControls.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		if (data.ispControls.size() > 0) {
+-			std::vector<uint8_t> ispControls;
+-			std::tie(ispControls, std::ignore) =
+-				IPADataSerializer<ControlInfoMap>::serialize(data.ispControls, cs);
+-			appendPOD<uint32_t>(retData, ispControls.size());
+-			retData.insert(retData.end(), ispControls.begin(), ispControls.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		if (data.lensControls.size() > 0) {
+-			std::vector<uint8_t> lensControls;
+-			std::tie(lensControls, std::ignore) =
+-				IPADataSerializer<ControlInfoMap>::serialize(data.lensControls, cs);
+-			appendPOD<uint32_t>(retData, lensControls.size());
+-			retData.insert(retData.end(), lensControls.begin(), lensControls.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		std::vector<uint8_t> lsTableHandle;
+-		std::vector<SharedFD> lsTableHandleFds;
+-		std::tie(lsTableHandle, lsTableHandleFds) =
+-			IPADataSerializer<SharedFD>::serialize(data.lsTableHandle);
+-		retData.insert(retData.end(), lsTableHandle.begin(), lsTableHandle.end());
+-		retFds.insert(retFds.end(), lsTableHandleFds.begin(), lsTableHandleFds.end());
+-
+-		return {retData, retFds};
+-	}
+-
+-	static ipa::RPi::ConfigParams
+-	deserialize(std::vector<uint8_t> &data,
+-		    std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs)
+-	{
+-		return IPADataSerializer<ipa::RPi::ConfigParams>::deserialize(data.cbegin(), data.cend(), fds.cbegin(), fds.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::ConfigParams
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    std::vector<SharedFD>::const_iterator fdsBegin,
+-		    std::vector<SharedFD>::const_iterator fdsEnd,
+-		    ControlSerializer *cs)
+-	{
+-		ipa::RPi::ConfigParams ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-		std::vector<SharedFD>::const_iterator n = fdsBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-		[[maybe_unused]] size_t fdsSize = std::distance(fdsBegin, fdsEnd);
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "transform"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.transform = IPADataSerializer<uint32_t>::deserialize(m, m + 4);
+-		m += 4;
+-		dataSize -= 4;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorControlsSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t sensorControlsSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < sensorControlsSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorControls"
+-				<< ": not enough data, expected "
+-				<< (sensorControlsSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (sensorControlsSize > 0)
+-			ret.sensorControls =
+-				IPADataSerializer<ControlInfoMap>::deserialize(m, m + sensorControlsSize, cs);
+-		m += sensorControlsSize;
+-		dataSize -= sensorControlsSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "ispControlsSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t ispControlsSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < ispControlsSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "ispControls"
+-				<< ": not enough data, expected "
+-				<< (ispControlsSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (ispControlsSize > 0)
+-			ret.ispControls =
+-				IPADataSerializer<ControlInfoMap>::deserialize(m, m + ispControlsSize, cs);
+-		m += ispControlsSize;
+-		dataSize -= ispControlsSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "lensControlsSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t lensControlsSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < lensControlsSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "lensControls"
+-				<< ": not enough data, expected "
+-				<< (lensControlsSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (lensControlsSize > 0)
+-			ret.lensControls =
+-				IPADataSerializer<ControlInfoMap>::deserialize(m, m + lensControlsSize, cs);
+-		m += lensControlsSize;
+-		dataSize -= lensControlsSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "lsTableHandle"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.lsTableHandle = IPADataSerializer<SharedFD>::deserialize(m, m + 4, n, n + 1, cs);
+-
+-		return ret;
+-	}
+-};
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::ConfigResult>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::ConfigResult &data,
+-		  ControlSerializer *cs)
+-	{
+-		std::vector<uint8_t> retData;
+-
+-		std::vector<uint8_t> modeSensitivity;
+-		std::tie(modeSensitivity, std::ignore) =
+-			IPADataSerializer<float>::serialize(data.modeSensitivity);
+-		retData.insert(retData.end(), modeSensitivity.begin(), modeSensitivity.end());
+-
+-		if (data.controlInfo.size() > 0) {
+-			std::vector<uint8_t> controlInfo;
+-			std::tie(controlInfo, std::ignore) =
+-				IPADataSerializer<ControlInfoMap>::serialize(data.controlInfo, cs);
+-			appendPOD<uint32_t>(retData, controlInfo.size());
+-			retData.insert(retData.end(), controlInfo.begin(), controlInfo.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		if (data.sensorControls.size() > 0) {
+-			std::vector<uint8_t> sensorControls;
+-			std::tie(sensorControls, std::ignore) =
+-				IPADataSerializer<ControlList>::serialize(data.sensorControls, cs);
+-			appendPOD<uint32_t>(retData, sensorControls.size());
+-			retData.insert(retData.end(), sensorControls.begin(), sensorControls.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		if (data.lensControls.size() > 0) {
+-			std::vector<uint8_t> lensControls;
+-			std::tie(lensControls, std::ignore) =
+-				IPADataSerializer<ControlList>::serialize(data.lensControls, cs);
+-			appendPOD<uint32_t>(retData, lensControls.size());
+-			retData.insert(retData.end(), lensControls.begin(), lensControls.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		return {retData, {}};
+-	}
+-
+-	static ipa::RPi::ConfigResult
+-	deserialize(std::vector<uint8_t> &data,
+-		    ControlSerializer *cs)
+-	{
+-		return IPADataSerializer<ipa::RPi::ConfigResult>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::ConfigResult
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    ControlSerializer *cs)
+-	{
+-		ipa::RPi::ConfigResult ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "modeSensitivity"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.modeSensitivity = IPADataSerializer<float>::deserialize(m, m + 4);
+-		m += 4;
+-		dataSize -= 4;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "controlInfoSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t controlInfoSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < controlInfoSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "controlInfo"
+-				<< ": not enough data, expected "
+-				<< (controlInfoSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (controlInfoSize > 0)
+-			ret.controlInfo =
+-				IPADataSerializer<ControlInfoMap>::deserialize(m, m + controlInfoSize, cs);
+-		m += controlInfoSize;
+-		dataSize -= controlInfoSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorControlsSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t sensorControlsSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < sensorControlsSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorControls"
+-				<< ": not enough data, expected "
+-				<< (sensorControlsSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (sensorControlsSize > 0)
+-			ret.sensorControls =
+-				IPADataSerializer<ControlList>::deserialize(m, m + sensorControlsSize, cs);
+-		m += sensorControlsSize;
+-		dataSize -= sensorControlsSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "lensControlsSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t lensControlsSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < lensControlsSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "lensControls"
+-				<< ": not enough data, expected "
+-				<< (lensControlsSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (lensControlsSize > 0)
+-			ret.lensControls =
+-				IPADataSerializer<ControlList>::deserialize(m, m + lensControlsSize, cs);
+-
+-		return ret;
+-	}
+-
+-	static ipa::RPi::ConfigResult
+-	deserialize(std::vector<uint8_t> &data,
+-		    [[maybe_unused]] std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::ConfigResult>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-	static ipa::RPi::ConfigResult
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsBegin,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsEnd,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::ConfigResult>::deserialize(dataBegin, dataEnd, cs);
+-	}
+-};
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::StartResult>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::StartResult &data,
+-		  ControlSerializer *cs)
+-	{
+-		std::vector<uint8_t> retData;
+-
+-		if (data.controls.size() > 0) {
+-			std::vector<uint8_t> controls;
+-			std::tie(controls, std::ignore) =
+-				IPADataSerializer<ControlList>::serialize(data.controls, cs);
+-			appendPOD<uint32_t>(retData, controls.size());
+-			retData.insert(retData.end(), controls.begin(), controls.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		std::vector<uint8_t> startupFrameCount;
+-		std::tie(startupFrameCount, std::ignore) =
+-			IPADataSerializer<int32_t>::serialize(data.startupFrameCount);
+-		retData.insert(retData.end(), startupFrameCount.begin(), startupFrameCount.end());
+-
+-		std::vector<uint8_t> invalidFrameCount;
+-		std::tie(invalidFrameCount, std::ignore) =
+-			IPADataSerializer<int32_t>::serialize(data.invalidFrameCount);
+-		retData.insert(retData.end(), invalidFrameCount.begin(), invalidFrameCount.end());
+-
+-		return {retData, {}};
+-	}
+-
+-	static ipa::RPi::StartResult
+-	deserialize(std::vector<uint8_t> &data,
+-		    ControlSerializer *cs)
+-	{
+-		return IPADataSerializer<ipa::RPi::StartResult>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::StartResult
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    ControlSerializer *cs)
+-	{
+-		ipa::RPi::StartResult ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "controlsSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t controlsSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < controlsSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "controls"
+-				<< ": not enough data, expected "
+-				<< (controlsSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (controlsSize > 0)
+-			ret.controls =
+-				IPADataSerializer<ControlList>::deserialize(m, m + controlsSize, cs);
+-		m += controlsSize;
+-		dataSize -= controlsSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "startupFrameCount"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.startupFrameCount = IPADataSerializer<int32_t>::deserialize(m, m + 4);
+-		m += 4;
+-		dataSize -= 4;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "invalidFrameCount"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.invalidFrameCount = IPADataSerializer<int32_t>::deserialize(m, m + 4);
+-
+-		return ret;
+-	}
+-
+-	static ipa::RPi::StartResult
+-	deserialize(std::vector<uint8_t> &data,
+-		    [[maybe_unused]] std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::StartResult>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-	static ipa::RPi::StartResult
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsBegin,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsEnd,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::StartResult>::deserialize(dataBegin, dataEnd, cs);
+-	}
+-};
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::PrepareParams>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::PrepareParams &data,
+-		  ControlSerializer *cs)
+-	{
+-		std::vector<uint8_t> retData;
+-
+-		std::vector<uint8_t> buffers;
+-		std::tie(buffers, std::ignore) =
+-			IPADataSerializer<ipa::RPi::BufferIds>::serialize(data.buffers, cs);
+-		appendPOD<uint32_t>(retData, buffers.size());
+-		retData.insert(retData.end(), buffers.begin(), buffers.end());
+-
+-		if (data.sensorControls.size() > 0) {
+-			std::vector<uint8_t> sensorControls;
+-			std::tie(sensorControls, std::ignore) =
+-				IPADataSerializer<ControlList>::serialize(data.sensorControls, cs);
+-			appendPOD<uint32_t>(retData, sensorControls.size());
+-			retData.insert(retData.end(), sensorControls.begin(), sensorControls.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		if (data.requestControls.size() > 0) {
+-			std::vector<uint8_t> requestControls;
+-			std::tie(requestControls, std::ignore) =
+-				IPADataSerializer<ControlList>::serialize(data.requestControls, cs);
+-			appendPOD<uint32_t>(retData, requestControls.size());
+-			retData.insert(retData.end(), requestControls.begin(), requestControls.end());
+-		} else {
+-			appendPOD<uint32_t>(retData, 0);
+-		}
+-
+-		std::vector<uint8_t> ipaContext;
+-		std::tie(ipaContext, std::ignore) =
+-			IPADataSerializer<uint32_t>::serialize(data.ipaContext);
+-		retData.insert(retData.end(), ipaContext.begin(), ipaContext.end());
+-
+-		std::vector<uint8_t> delayContext;
+-		std::tie(delayContext, std::ignore) =
+-			IPADataSerializer<uint32_t>::serialize(data.delayContext);
+-		retData.insert(retData.end(), delayContext.begin(), delayContext.end());
+-
+-		return {retData, {}};
+-	}
+-
+-	static ipa::RPi::PrepareParams
+-	deserialize(std::vector<uint8_t> &data,
+-		    ControlSerializer *cs)
+-	{
+-		return IPADataSerializer<ipa::RPi::PrepareParams>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::PrepareParams
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    ControlSerializer *cs)
+-	{
+-		ipa::RPi::PrepareParams ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "buffersSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t buffersSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < buffersSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "buffers"
+-				<< ": not enough data, expected "
+-				<< (buffersSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.buffers =
+-			IPADataSerializer<ipa::RPi::BufferIds>::deserialize(m, m + buffersSize, cs);
+-		m += buffersSize;
+-		dataSize -= buffersSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorControlsSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t sensorControlsSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < sensorControlsSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "sensorControls"
+-				<< ": not enough data, expected "
+-				<< (sensorControlsSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (sensorControlsSize > 0)
+-			ret.sensorControls =
+-				IPADataSerializer<ControlList>::deserialize(m, m + sensorControlsSize, cs);
+-		m += sensorControlsSize;
+-		dataSize -= sensorControlsSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "requestControlsSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t requestControlsSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < requestControlsSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "requestControls"
+-				<< ": not enough data, expected "
+-				<< (requestControlsSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		if (requestControlsSize > 0)
+-			ret.requestControls =
+-				IPADataSerializer<ControlList>::deserialize(m, m + requestControlsSize, cs);
+-		m += requestControlsSize;
+-		dataSize -= requestControlsSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "ipaContext"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.ipaContext = IPADataSerializer<uint32_t>::deserialize(m, m + 4);
+-		m += 4;
+-		dataSize -= 4;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "delayContext"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.delayContext = IPADataSerializer<uint32_t>::deserialize(m, m + 4);
+-
+-		return ret;
+-	}
+-
+-	static ipa::RPi::PrepareParams
+-	deserialize(std::vector<uint8_t> &data,
+-		    [[maybe_unused]] std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::PrepareParams>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-	static ipa::RPi::PrepareParams
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsBegin,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsEnd,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::PrepareParams>::deserialize(dataBegin, dataEnd, cs);
+-	}
+-};
+-
+-template<>
+-class IPADataSerializer<ipa::RPi::ProcessParams>
+-{
+-public:
+-	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
+-	serialize(const ipa::RPi::ProcessParams &data,
+-		  [[maybe_unused]] ControlSerializer *cs = nullptr)
+-	{
+-		std::vector<uint8_t> retData;
+-
+-		std::vector<uint8_t> buffers;
+-		std::tie(buffers, std::ignore) =
+-			IPADataSerializer<ipa::RPi::BufferIds>::serialize(data.buffers, cs);
+-		appendPOD<uint32_t>(retData, buffers.size());
+-		retData.insert(retData.end(), buffers.begin(), buffers.end());
+-
+-		std::vector<uint8_t> ipaContext;
+-		std::tie(ipaContext, std::ignore) =
+-			IPADataSerializer<uint32_t>::serialize(data.ipaContext);
+-		retData.insert(retData.end(), ipaContext.begin(), ipaContext.end());
+-
+-		return {retData, {}};
+-	}
+-
+-	static ipa::RPi::ProcessParams
+-	deserialize(std::vector<uint8_t> &data,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::ProcessParams>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-
+-	static ipa::RPi::ProcessParams
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] ControlSerializer *cs = nullptr)
+-	{
+-		ipa::RPi::ProcessParams ret;
+-		std::vector<uint8_t>::const_iterator m = dataBegin;
+-
+-		size_t dataSize = std::distance(dataBegin, dataEnd);
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "buffersSize"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		const size_t buffersSize = readPOD<uint32_t>(m, 0, dataEnd);
+-		m += 4;
+-		dataSize -= 4;
+-		if (dataSize < buffersSize) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "buffers"
+-				<< ": not enough data, expected "
+-				<< (buffersSize) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.buffers =
+-			IPADataSerializer<ipa::RPi::BufferIds>::deserialize(m, m + buffersSize, cs);
+-		m += buffersSize;
+-		dataSize -= buffersSize;
+-
+-
+-		if (dataSize < 4) {
+-			LOG(IPADataSerializer, Error)
+-				<< "Failed to deserialize " << "ipaContext"
+-				<< ": not enough data, expected "
+-				<< (4) << ", got " << (dataSize);
+-			return ret;
+-		}
+-		ret.ipaContext = IPADataSerializer<uint32_t>::deserialize(m, m + 4);
+-
+-		return ret;
+-	}
+-
+-	static ipa::RPi::ProcessParams
+-	deserialize(std::vector<uint8_t> &data,
+-		    [[maybe_unused]] std::vector<SharedFD> &fds,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::ProcessParams>::deserialize(data.cbegin(), data.cend(), cs);
+-	}
+-
+-	static ipa::RPi::ProcessParams
+-	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
+-		    std::vector<uint8_t>::const_iterator dataEnd,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsBegin,
+-		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsEnd,
+-		    ControlSerializer *cs = nullptr)
+-	{
+-		return IPADataSerializer<ipa::RPi::ProcessParams>::deserialize(dataBegin, dataEnd, cs);
+-	}
+-};
+-
+-
+-} /* namespace libcamera */
+\ No newline at end of file
+diff --git a/meson_generated/include/libcamera/ipa/softisp_ipa_interface.h b/meson_generated/include/libcamera/ipa/softisp_ipa_interface.h
+new file mode 100644
+index 00000000..ec928c34
+--- /dev/null
++++ b/meson_generated/include/libcamera/ipa/softisp_ipa_interface.h
+@@ -0,0 +1,120 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Copyright (C) 2020, Google Inc.
++ *
++ * Image Processing Algorithm interface for softisp
++ *
++ * This file is auto-generated. Do not edit.
++ */
++
++#pragma once
++
++
++#include <string>
++#include <type_traits>
++#include <utility>
++
++
++#include <libcamera/base/flags.h>
++#include <libcamera/base/signal.h>
++
++#include <libcamera/controls.h>
++#include <libcamera/framebuffer.h>
++#include <libcamera/geometry.h>
++
++#include <libcamera/ipa/core_ipa_interface.h>
++#include <libcamera/ipa/ipa_interface.h>
++
++namespace libcamera {
++
++namespace ipa {
++
++namespace softisp {
++
++
++
++
++enum class _SoftIspCmd {
++	Exit = 0,
++	Init = 1,
++	Start = 2,
++	Stop = 3,
++	Configure = 4,
++	QueueRequest = 5,
++	ComputeParams = 6,
++	ProcessStats = 7,
++};
++
++enum class _SoftIspEventCmd {
++	SetSensorControls = 1,
++	ParamsComputed = 2,
++	MetadataReady = 3,
++};
++
++
++struct IPAConfigInfo
++{
++public:
++#ifndef __DOXYGEN__
++	IPAConfigInfo() = default;
++
++	template<
++		typename T1 = ControlInfoMap,
++		std::enable_if_t<std::is_convertible_v<T1&&, ControlInfoMap>> * = nullptr
++	>
++	IPAConfigInfo(T1 &&_sensorControls)
++		: sensorControls(std::forward<T1>(_sensorControls))
++	{
++	}
++#endif
++
++
++	ControlInfoMap sensorControls;
++};
++
++class IPASoftIspInterface : public IPAInterface
++{
++public:
++
++	virtual int32_t init(
++		const IPASettings &settings,
++		const SharedFD &fdStats,
++		const SharedFD &fdParams,
++		const IPACameraSensorInfo &sensorInfo,
++		const ControlInfoMap &sensorControls,
++		ControlInfoMap *ipaControls,
++		bool *ccmEnabled,
++		bool *lscEnabled) = 0;
++
++	virtual int32_t start() = 0;
++
++	virtual void stop() = 0;
++
++	virtual int32_t configure(
++		const IPAConfigInfo &configInfo,
++		ControlInfoMap *ipaControls) = 0;
++
++	virtual void queueRequest(
++		const uint32_t frame,
++		const ControlList &sensorControls) = 0;
++
++	virtual void computeParams(
++		const uint32_t frame) = 0;
++
++	virtual void processStats(
++		const uint32_t frame,
++		const uint32_t bufferId,
++		const ControlList &sensorControls) = 0;
++
++	Signal<const ControlList &> setSensorControls;
++
++	Signal<uint32_t> paramsComputed;
++
++	Signal<uint32_t, const ControlList &> metadataReady;
++};
++
++} /* namespace softisp */
++
++} /* namespace ipa */
++
++} /* namespace libcamera */
+\ No newline at end of file
+diff --git a/meson_generated/include/libcamera/ipa/softisp_ipa_proxy.h b/meson_generated/include/libcamera/ipa/softisp_ipa_proxy.h
+new file mode 100644
+index 00000000..27c42a4b
+--- /dev/null
++++ b/meson_generated/include/libcamera/ipa/softisp_ipa_proxy.h
+@@ -0,0 +1,218 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Copyright (C) 2020, Google Inc.
++ *
++ * Image Processing Algorithm proxy for softisp
++ *
++ * This file is auto-generated. Do not edit.
++ */
++
++#pragma once
++
++#include <libcamera/ipa/ipa_interface.h>
++#include <libcamera/ipa/softisp_ipa_interface.h>
++
++#include <libcamera/base/object.h>
++#include <libcamera/base/thread.h>
++
++#include "libcamera/internal/control_serializer.h"
++#include "libcamera/internal/ipa_proxy.h"
++#include "libcamera/internal/ipc_pipe.h"
++#include "libcamera/internal/ipc_pipe_unixsocket.h"
++#include "libcamera/internal/ipc_unixsocket.h"
++
++namespace libcamera {
++
++namespace ipa {
++
++namespace softisp {
++
++
++class IPAProxySoftIspThreaded;
++class IPAProxySoftIspIsolated;
++
++class IPAProxySoftIsp : public IPAProxy, public IPASoftIspInterface, public Object
++{
++public:
++	static constexpr const char *name() { return "softisp"; }
++
++	using Threaded = IPAProxySoftIspThreaded;
++	using Isolated = IPAProxySoftIspIsolated;
++
++protected:
++	using IPAProxy::IPAProxy;
++};
++
++class IPAProxySoftIspThreaded : public IPAProxySoftIsp
++{
++public:
++	IPAProxySoftIspThreaded(IPAModule *ipam, const CameraManager &cm);
++	~IPAProxySoftIspThreaded();
++
++
++        int32_t init(
++        	const IPASettings &settings,
++        	const SharedFD &fdStats,
++        	const SharedFD &fdParams,
++        	const IPACameraSensorInfo &sensorInfo,
++        	const ControlInfoMap &sensorControls,
++        	ControlInfoMap *ipaControls,
++        	bool *ccmEnabled,
++        	bool *lscEnabled) override;
++
++        int32_t start() override;
++
++        void stop() override;
++
++        int32_t configure(
++        	const IPAConfigInfo &configInfo,
++        	ControlInfoMap *ipaControls) override;
++
++        void queueRequest(
++        	const uint32_t frame,
++        	const ControlList &sensorControls) override;
++
++        void computeParams(
++        	const uint32_t frame) override;
++
++        void processStats(
++        	const uint32_t frame,
++        	const uint32_t bufferId,
++        	const ControlList &sensorControls) override;
++
++
++private:
++
++        void setSensorControlsHandler(
++        	const ControlList &sensorControls);
++
++        void paramsComputedHandler(
++        	const uint32_t frame);
++
++        void metadataReadyHandler(
++        	const uint32_t frame,
++        	const ControlList &metadata);
++
++
++	/* Helper class to invoke async functions in another thread. */
++	class ThreadProxy : public Object
++	{
++	public:
++		ThreadProxy()
++			: ipa_(nullptr)
++		{
++		}
++
++		void setIPA(IPASoftIspInterface *ipa)
++		{
++			ipa_ = ipa;
++		}
++
++		void stop()
++		{
++			ipa_->stop();
++		}
++
++		int32_t start()
++		{
++			return ipa_->start();
++		}
++		void queueRequest(
++                	const uint32_t frame,
++                	const ControlList &sensorControls)
++		{
++			ipa_->queueRequest(frame, sensorControls);
++		}
++		void computeParams(
++                	const uint32_t frame)
++		{
++			ipa_->computeParams(frame);
++		}
++		void processStats(
++                	const uint32_t frame,
++                	const uint32_t bufferId,
++                	const ControlList &sensorControls)
++		{
++			ipa_->processStats(frame, bufferId, sensorControls);
++		}
++
++	private:
++		IPASoftIspInterface *ipa_;
++	};
++
++	Thread thread_;
++	ThreadProxy proxy_;
++	std::unique_ptr<IPASoftIspInterface> ipa_;
++};
++
++class IPAProxySoftIspIsolated : public IPAProxySoftIsp
++{
++public:
++	IPAProxySoftIspIsolated(IPAModule *ipam, const CameraManager &cm);
++	~IPAProxySoftIspIsolated();
++
++
++        int32_t init(
++        	const IPASettings &settings,
++        	const SharedFD &fdStats,
++        	const SharedFD &fdParams,
++        	const IPACameraSensorInfo &sensorInfo,
++        	const ControlInfoMap &sensorControls,
++        	ControlInfoMap *ipaControls,
++        	bool *ccmEnabled,
++        	bool *lscEnabled) override;
++
++        int32_t start() override;
++
++        void stop() override;
++
++        int32_t configure(
++        	const IPAConfigInfo &configInfo,
++        	ControlInfoMap *ipaControls) override;
++
++        void queueRequest(
++        	const uint32_t frame,
++        	const ControlList &sensorControls) override;
++
++        void computeParams(
++        	const uint32_t frame) override;
++
++        void processStats(
++        	const uint32_t frame,
++        	const uint32_t bufferId,
++        	const ControlList &sensorControls) override;
++
++
++private:
++	void recvMessage(const IPCMessage &data);
++
++
++	void setSensorControlsHandler(
++		std::vector<uint8_t>::const_iterator data,
++		size_t dataSize,
++		const std::vector<SharedFD> &fds);
++
++	void paramsComputedHandler(
++		std::vector<uint8_t>::const_iterator data,
++		size_t dataSize,
++		const std::vector<SharedFD> &fds);
++
++	void metadataReadyHandler(
++		std::vector<uint8_t>::const_iterator data,
++		size_t dataSize,
++		const std::vector<SharedFD> &fds);
++
++
++	std::unique_ptr<IPCPipeUnixSocket> ipc_;
++
++	ControlSerializer controlSerializer_;
++
++
++	uint32_t seq_;
++};
++
++} /* namespace softisp */
++
++} /* namespace ipa */
++
++} /* namespace libcamera */
+\ No newline at end of file
+diff --git a/meson_generated/include/libcamera/ipa/softisp_ipa_serializer.h b/meson_generated/include/libcamera/ipa/softisp_ipa_serializer.h
+new file mode 100644
+index 00000000..f687d92f
+--- /dev/null
++++ b/meson_generated/include/libcamera/ipa/softisp_ipa_serializer.h
+@@ -0,0 +1,110 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Copyright (C) 2020, Google Inc.
++ *
++ * Image Processing Algorithm data serializer for softisp
++ *
++ * This file is auto-generated. Do not edit.
++ */
++
++#pragma once
++
++#include <tuple>
++#include <vector>
++
++#include <libcamera/ipa/softisp_ipa_interface.h>
++#include <libcamera/ipa/core_ipa_serializer.h>
++
++#include "libcamera/internal/control_serializer.h"
++#include "libcamera/internal/ipa_data_serializer.h"
++
++namespace libcamera {
++
++LOG_DECLARE_CATEGORY(IPADataSerializer)
++
++template<>
++class IPADataSerializer<ipa::softisp::IPAConfigInfo>
++{
++public:
++	static std::tuple<std::vector<uint8_t>, std::vector<SharedFD>>
++	serialize(const ipa::softisp::IPAConfigInfo &data,
++		  ControlSerializer *cs)
++	{
++		std::vector<uint8_t> retData;
++
++		if (data.sensorControls.size() > 0) {
++			std::vector<uint8_t> sensorControls;
++			std::tie(sensorControls, std::ignore) =
++				IPADataSerializer<ControlInfoMap>::serialize(data.sensorControls, cs);
++			appendPOD<uint32_t>(retData, sensorControls.size());
++			retData.insert(retData.end(), sensorControls.begin(), sensorControls.end());
++		} else {
++			appendPOD<uint32_t>(retData, 0);
++		}
++
++		return {retData, {}};
++	}
++
++	static ipa::softisp::IPAConfigInfo
++	deserialize(std::vector<uint8_t> &data,
++		    ControlSerializer *cs)
++	{
++		return IPADataSerializer<ipa::softisp::IPAConfigInfo>::deserialize(data.cbegin(), data.cend(), cs);
++	}
++
++
++	static ipa::softisp::IPAConfigInfo
++	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
++		    std::vector<uint8_t>::const_iterator dataEnd,
++		    ControlSerializer *cs)
++	{
++		ipa::softisp::IPAConfigInfo ret;
++		std::vector<uint8_t>::const_iterator m = dataBegin;
++
++		size_t dataSize = std::distance(dataBegin, dataEnd);
++
++		if (dataSize < 4) {
++			LOG(IPADataSerializer, Error)
++				<< "Failed to deserialize " << "sensorControlsSize"
++				<< ": not enough data, expected "
++				<< (4) << ", got " << (dataSize);
++			return ret;
++		}
++		const size_t sensorControlsSize = readPOD<uint32_t>(m, 0, dataEnd);
++		m += 4;
++		dataSize -= 4;
++		if (dataSize < sensorControlsSize) {
++			LOG(IPADataSerializer, Error)
++				<< "Failed to deserialize " << "sensorControls"
++				<< ": not enough data, expected "
++				<< (sensorControlsSize) << ", got " << (dataSize);
++			return ret;
++		}
++		if (sensorControlsSize > 0)
++			ret.sensorControls =
++				IPADataSerializer<ControlInfoMap>::deserialize(m, m + sensorControlsSize, cs);
++
++		return ret;
++	}
++
++	static ipa::softisp::IPAConfigInfo
++	deserialize(std::vector<uint8_t> &data,
++		    [[maybe_unused]] std::vector<SharedFD> &fds,
++		    ControlSerializer *cs = nullptr)
++	{
++		return IPADataSerializer<ipa::softisp::IPAConfigInfo>::deserialize(data.cbegin(), data.cend(), cs);
++	}
++
++	static ipa::softisp::IPAConfigInfo
++	deserialize(std::vector<uint8_t>::const_iterator dataBegin,
++		    std::vector<uint8_t>::const_iterator dataEnd,
++		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsBegin,
++		    [[maybe_unused]] std::vector<SharedFD>::const_iterator fdsEnd,
++		    ControlSerializer *cs = nullptr)
++	{
++		return IPADataSerializer<ipa::softisp::IPAConfigInfo>::deserialize(dataBegin, dataEnd, cs);
++	}
++};
++
++
++} /* namespace libcamera */
+\ No newline at end of file
+diff --git a/meson_generated/include/libcamera/version.h b/meson_generated/include/libcamera/version.h
+new file mode 100644
+index 00000000..3078aab9
+--- /dev/null
++++ b/meson_generated/include/libcamera/version.h
+@@ -0,0 +1,14 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Copyright (C) 2019, Google Inc.
++ *
++ * Library version information
++ *
++ * This file is auto-generated. Do not edit.
++ */
++
++#pragma once
++
++#define LIBCAMERA_VERSION_MAJOR		0
++#define LIBCAMERA_VERSION_MINOR		8
++#define LIBCAMERA_VERSION_PATCH		0
+diff --git a/meson_generated/src/ipa-priv-key.pem b/meson_generated/src/ipa-priv-key.pem
+deleted file mode 100644
+index 6c58d7b9..00000000
+--- a/meson_generated/src/ipa-priv-key.pem
++++ /dev/null
+@@ -1,28 +0,0 @@
+------BEGIN PRIVATE KEY-----
+-MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDhY2yh9OmULcRz
+-mqzXRY5JeUPWAVBuXmeanFXkt3jwwBZRW0Gpda0ZnEywpsSRU4vYssYcFb7rnazM
+-6ka5EPG5Qnhu//TUUOyUOSi73FaSsHTL+64uQHnfImnKSEyzi4wviAgjHuZ5UDXn
+-0b1ncWaoav8b+CO5CTUbFun2mVoGaf+xSaqYd0PxHjgAjRU7aanQflu7772/DOhZ
+-fj/ZxWKt9JyBM9TuXuopkXMVyoqbP21Ltub5yMP29LOcYWK5giINeaiHXYs6trbD
+-t2okBvlBKW3MWlZmdq9gBDzkTivFPUNNzJecM2HvS0eR2APyYGKMWkiNtHvi/D5G
+-LCwQVJfdAgMBAAECggEAYiSypZVpbrI9NJ+6OqUZj8njrZj15pFqKMuBpW31FlR2
+-g2eq4HkS7q9+P3/m4WdRYoN6O7mGYL/QgoxTTnvf3i1hFuiSui8gzWxUXfVUp1x6
+-B2bpEk/WIcEw8rnn2FjgKsRf0rc+Yb35MyBECvq42oZ43rt/BrBJNSoVp+Ff76FA
+-UpQVE0jeOgxhoRs5RQ9RdzKUN2OZlXoUIRSP1t11VdbnqkFBm/bapkmDMsatUUaK
+-CAV9TdAvOyCsGUx3qALUzf3WfKo1v22hc1nM3a6WILcVCsKTEqltJ8U6gnBsVrkr
+-XJ6fr0ZKJ2fCQikyG0PRqfa/S0rKZHF4dVRW5g2OGwKBgQD0GbGmj0P7Xx6gzcJb
+-SpjGUds/kv8MN6PJnlC/rN8g8lAnk/NG4/6253SZgVkpObuaEqB6UdEdy2sKdrSo
+-JjgNXh70nHRdw1gUaQegR6QTIC+NG5a6VFgn5sf/b2apfFwMeLXZU29/9s2YFP64
+-xlIterovDa8e+Sw2gcEZapUNrwKBgQDsYDW5EulcV6XXldsrr573fFKDkcS3ECqx
+-O+Q06YpmZLOAIAyX83zMMpi0D98IRp4jQ1q0xLtchvVh/gGCxzBvc54Rb8hKvsk/
+-O7H/cn4gZ2lpeNAm8X41E4ytadOAevMJwbnPIKczHhC41NMMM/RvbMXCtWsB/BUk
+-ITiyM1CCMwKBgHPNWLUu1E6Fkq8wzhqnKhEztjLT1sGCB+bXf3FfXr9vlU0haFFi
+-Sm2VIoDMl3LyW6i9W3qMJAvhfBeLtyrqbr8QvtjG/IGa8cdFCIQmWJVmOIjV5Mzi
+-xKuxVYI95FNVlwmnnoXKimQHvwN+OlWIaGYBCiDWehTUmwAE0InxQWMrAoGBAOth
+-Xv3+HA2NZiMJIigdiTIvRceop3gYDDtTRYt/KAeQrcKfp4rEt3hrxe5Ag7ss/xpk
+-XvX1lhGsfrvnAcAl9FB3lGcOpifwVly2aCjU7U39TFXwLW8qOaBG6GZjJG8jf9Mu
+-a4YboQPhI4u6urLDJdyzNzcOCxH94VuKDXg+ayRLAoGAYlW8ybC7wZcoD6yZ4aWp
+-rIy5F//7RV14I49I7M+IE6stH2GuX6dr0S+iFfWhJ50pfGPdfr6vv5f5TGOAUJkt
+-rwO6CpUw2qdM7uUyNeYCm+nWAeivbN+C0Yu+IflRqTdbk/hfBmcIrG9j6XjKCR9/
+-5W0IUlPge/cllc85RECJGyk=
+------END PRIVATE KEY-----
+diff --git a/meson_generated/src/libcamera/control_ids.cpp b/meson_generated/src/libcamera/control_ids.cpp
+index 7836b3b0..40d5d2b0 100644
+--- a/meson_generated/src/libcamera/control_ids.cpp
++++ b/meson_generated/src/libcamera/control_ids.cpp
+@@ -1885,303 +1885,6 @@ namespace draft {
+ 
+ } /* namespace draft */
+ 
+-/**
+- * \brief Namespace for rpi controls
+- */
+-namespace rpi {
+-
+-/**
+- * \var StatsOutputEnable
+- * \brief Toggles the Raspberry Pi IPA to output the hardware generated statistics.
+- *
+- * When this control is set to true, the IPA outputs a binary dump of the
+- * hardware generated statistics through the Request metadata in the
+- * Bcm2835StatsOutput control.
+- *
+- * \sa Bcm2835StatsOutput
+- */
+-
+-/**
+- * \var Bcm2835StatsOutput
+- * \brief The BCM2835 ISP generated statistics for the current frame.
+- *
+- * This is sent in the Request metadata if the StatsOutputEnable is set to
+- * true.  The statistics struct definition can be found in
+- * include/linux/bcm2835-isp.h.
+- *
+- * \sa StatsOutputEnable
+- */
+-
+-/**
+- * \var ScalerCrops
+- * \brief An array of rectangles, where each singular value has identical
+- * functionality to the ScalerCrop control. This control allows the
+- * Raspberry Pi pipeline handler to control individual scaler crops per
+- * output stream.
+- *
+- * The order of rectangles passed into the control must match the order of
+- * streams configured by the application. The pipeline handler will only
+- * configure crop retangles up-to the number of output streams configured.
+- * All subsequent rectangles passed into this control are ignored by the
+- * pipeline handler.
+- *
+- * If both rpi::ScalerCrops and ScalerCrop controls are present in a
+- * ControlList, the latter is discarded, and crops are obtained from this
+- * control.
+- *
+- * Note that using different crop rectangles for each output stream with
+- * this control is only applicable on the Pi5/PiSP platform. This control
+- * should also be considered temporary/draft and will be replaced with
+- * official libcamera API support for per-stream controls in the future.
+- *
+- * \sa ScalerCrop
+- */
+-
+-/**
+- * \var PispStatsOutput
+- * \brief The PiSP Frontend ISP generated statistics for the current
+- * frame. This is sent in the Request metadata if the StatsOutputEnable is
+- * set to true. The statistics struct definition can be found in
+- * https://github.com/raspberrypi/libpisp/blob/main/src/libpisp/frontend/pisp_statistics.h
+- *
+- * \sa StatsOutputEnable
+- */
+-
+-/**
+- * \enum SyncModeEnum
+- * \brief Supported SyncMode values
+- *
+- * \var SyncModeOff
+- * \brief Disable sync mode.
+- *
+- * \var SyncModeServer
+- * \brief Enable sync mode, act as server. The server broadcasts timing
+- * messages to any clients that are listening, so that the clients can
+- * synchronise their camera frames with the server's.
+- *
+- * \var SyncModeClient
+- * \brief Enable sync mode, act as client. A client listens for any server
+- * messages, and arranges for its camera frames to synchronise as
+- * closely as possible with the server's. Many clients can listen out
+- * for the same server. Clients can also be started ahead of any
+- * servers, causing them merely to wait for the server to start.
+- */
+-
+-/**
+- * \var SyncModeValues
+- * \brief List of all SyncMode supported values
+- */
+-
+-/**
+- * \var SyncModeNameValueMap
+- * \brief Map of all SyncMode supported value names (in std::string format) to value
+- */
+-
+-/**
+- * \var SyncMode
+- * \brief Enable or disable camera synchronisation ("sync") mode.
+- *
+- * When sync mode is enabled, a camera will synchronise frames temporally
+- * with other cameras, either attached to the same device or a different
+- * one. There should be one "server" device, which broadcasts timing
+- * information to one or more "clients". Communication is one-way, from
+- * server to clients only, and it is only clients that adjust their frame
+- * timings to match the server.
+- *
+- * Sync mode requires all cameras to be running at (as far as possible) the
+- * same fixed framerate. Clients may continue to make adjustments to keep
+- * their cameras synchronised with the server for the duration of the
+- * session, though any updates after the initial ones should remain small.
+- *
+- * \sa SyncReady
+- * \sa SyncTimer
+- * \sa SyncFrames
+- */
+-
+-/**
+- * \var SyncReady
+- * \brief When using the camera synchronisation algorithm, the server broadcasts
+- * timing information to the clients. This also includes the time (some
+- * number of frames in the future, called the "ready time") at which the
+- * server will signal its controlling application, using this control, to
+- * start using the image frames.
+- *
+- * The client receives the "ready time" from the server, and will signal
+- * its application to start using the frames at this same moment.
+- *
+- * While this control value is false, applications (on both client and
+- * server) should continue to wait, and not use the frames.
+- *
+- * Once this value becomes true, it means that this is the first frame
+- * where the server and its clients have agreed that they will both be
+- * synchronised and that applications should begin consuming frames.
+- * Thereafter, this control will continue to signal the value true for
+- * the rest of the session.
+- *
+- * \sa SyncMode
+- * \sa SyncTimer
+- * \sa SyncFrames
+- */
+-
+-/**
+- * \var SyncTimer
+- * \brief This reports the amount of time, in microseconds, until the "ready
+- * time", at which the server and client will signal their controlling
+- * applications that the frames are now synchronised and should be
+- * used. The value may be refined slightly over time, becoming more precise
+- * as the "ready time" approaches.
+- *
+- * Servers always report this value, whereas clients will omit this control
+- * until they have received a message from the server that enables them to
+- * calculate it.
+- *
+- * Normally the value will start positive (the "ready time" is in the
+- * future), and decrease towards zero, before becoming negative (the "ready
+- * time" has elapsed). So there should be just one frame where the timer
+- * value is, or is very close to, zero - the one for which the SyncReady
+- * control becomes true. At this moment, the value indicates how closely
+- * synchronised the client believes it is with the server.
+- *
+- * But note that if frames are being dropped, then the "near zero" valued
+- * frame, or indeed any other, could be skipped. In these cases the timer
+- * value allows an application to deduce that this has happened.
+- *
+- * \sa SyncMode
+- * \sa SyncReady
+- * \sa SyncFrames
+- */
+-
+-/**
+- * \var SyncFrames
+- * \brief The number of frames the server should wait, after enabling
+- * SyncMode.Server, before signalling (via the SyncReady control) that
+- * frames should be used. This therefore determines the "ready time" for
+- * all synchronised cameras.
+- *
+- * This control value should be set only for the device that is to act as
+- * the server, before or at the same moment at which SyncMode.Server is
+- * enabled.
+- *
+- * \sa SyncMode
+- * \sa SyncReady
+- * \sa SyncTimer
+- */
+-
+-/**
+- * \var ControlListSequence
+- * \brief This is the sequence number of the request whose control list has
+- * just been applied. Controls normally take several frames to apply,
+- * so the number here will refer to a request submitted a number of
+- * frames earlier.
+- */
+-
+-/**
+- * \var CnnOutputTensor
+- * \brief This control returns a span of floating point values that represent the
+- * output tensors from a Convolutional Neural Network (CNN). The size and
+- * format of this array of values is entirely dependent on the neural
+- * network used, and further post-processing may need to be performed at
+- * the application level to generate the final desired output. This control
+- * is agnostic of the hardware or software used to generate the output
+- * tensors.
+- *
+- * The structure of the span is described by the CnnOutputTensorInfo
+- * control.
+- *
+- * \sa CnnOutputTensorInfo
+- */
+-
+-/**
+- * \var CnnOutputTensorInfo
+- * \brief This control returns the structure of the CnnOutputTensor. This structure
+- * takes the following form:
+- *
+- * constexpr unsigned int NetworkNameLen = 64;
+- * constexpr unsigned int MaxNumTensors = 8;
+- * constexpr unsigned int MaxNumDimensions = 8;
+- *
+- * struct CnnOutputTensorInfo {
+- *   char networkName[NetworkNameLen];
+- *   uint32_t numTensors;
+- *   OutputTensorInfo info[MaxNumTensors];
+- *   uint8_t frameCount;
+- * };
+- *
+- * with
+- *
+- * struct OutputTensorInfo {
+- *   uint32_t tensorDataNum;
+- *   uint32_t numDimensions;
+- *   uint16_t size[MaxNumDimensions];
+- * };
+- *
+- * networkName is the name of the CNN used,
+- * numTensors is the number of output tensors returned,
+- * tensorDataNum gives the number of elements in each output tensor,
+- * numDimensions gives the dimensionality of each output tensor,
+- * size gives the size of each dimension in each output tensor.
+- *
+- * \sa CnnOutputTensor
+- */
+-
+-/**
+- * \var CnnEnableInputTensor
+- * \brief Boolean to control if the IPA returns the input tensor used by the CNN
+- * to generate the output tensors via the CnnInputTensor control. Because
+- * the input tensor may be relatively large, for efficiency reason avoid
+- * enabling input tensor output unless required for debugging purposes.
+- *
+- * \sa CnnInputTensor
+- */
+-
+-/**
+- * \var CnnInputTensor
+- * \brief This control returns a span of uint8_t pixel values that represent the
+- * input tensor for a Convolutional Neural Network (CNN). The size and
+- * format of this array of values is entirely dependent on the neural
+- * network used, and further post-processing (e.g. pixel normalisations) may
+- * need to be performed at the application level to generate the final input
+- * image.
+- *
+- * The structure of the span is described by the CnnInputTensorInfo
+- * control.
+- *
+- * \sa CnnInputTensorInfo
+- */
+-
+-/**
+- * \var CnnInputTensorInfo
+- * \brief This control returns the structure of the CnnInputTensor. This structure
+- * takes the following form:
+- *
+- * constexpr unsigned int NetworkNameLen = 64;
+- *
+- * struct CnnInputTensorInfo {
+- *   char networkName[NetworkNameLen];
+- *   uint32_t width;
+- *   uint32_t height;
+- *   uint32_t numChannels;
+- *   uint8_t frameCount;
+- * };
+- *
+- * where
+- *
+- * networkName is the name of the CNN used,
+- * width and height are the input tensor image width and height in pixels,
+- * numChannels is the number of channels in the input tensor image.
+- *
+- * \sa CnnInputTensor
+- */
+-
+-/**
+- * \var CnnKpiInfo
+- * \brief This control returns performance metrics for the CNN processing stage.
+- * Two values are returned in this span, the runtime of the CNN/DNN stage
+- * and the DSP stage in milliseconds.
+- */
+-
+-} /* namespace rpi */
+-
+ /**
+  * \brief Namespace for debug controls
+  */
+@@ -2626,52 +2329,6 @@ extern const Control<std::span<const int32_t>> FaceDetectFaceIds(FACE_DETECT_FAC
+ 
+ } /* namespace draft */
+ 
+-namespace rpi {
+-
+-extern const Control<bool> StatsOutputEnable(STATS_OUTPUT_ENABLE, "StatsOutputEnable", "rpi", ControlId::Direction::In | ControlId::Direction::Out);
+-
+-extern const Control<std::span<const uint8_t>> Bcm2835StatsOutput(BCM2835_STATS_OUTPUT, "Bcm2835StatsOutput", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<std::span<const Rectangle>> ScalerCrops(SCALER_CROPS, "ScalerCrops", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<std::span<const uint8_t>> PispStatsOutput(PISP_STATS_OUTPUT, "PispStatsOutput", "rpi", ControlId::Direction::Out);
+-
+-extern const std::array<const ControlValue, 3> SyncModeValues = {
+-	static_cast<int32_t>(SyncModeOff),
+-	static_cast<int32_t>(SyncModeServer),
+-	static_cast<int32_t>(SyncModeClient),
+-};
+-extern const std::map<std::string, int32_t> SyncModeNameValueMap = {
+-	{ "Off", SyncModeOff },
+-	{ "Server", SyncModeServer },
+-	{ "Client", SyncModeClient },
+-};
+-extern const Control<int32_t> SyncMode(SYNC_MODE, "SyncMode", "rpi", ControlId::Direction::In, SyncModeNameValueMap);
+-
+-extern const Control<bool> SyncReady(SYNC_READY, "SyncReady", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<int64_t> SyncTimer(SYNC_TIMER, "SyncTimer", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<int32_t> SyncFrames(SYNC_FRAMES, "SyncFrames", "rpi", ControlId::Direction::In);
+-
+-extern const Control<int64_t> ControlListSequence(CONTROL_LIST_SEQUENCE, "ControlListSequence", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<std::span<const float>> CnnOutputTensor(CNN_OUTPUT_TENSOR, "CnnOutputTensor", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<std::span<const uint8_t>> CnnOutputTensorInfo(CNN_OUTPUT_TENSOR_INFO, "CnnOutputTensorInfo", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<bool> CnnEnableInputTensor(CNN_ENABLE_INPUT_TENSOR, "CnnEnableInputTensor", "rpi", ControlId::Direction::In);
+-
+-extern const Control<std::span<const uint8_t>> CnnInputTensor(CNN_INPUT_TENSOR, "CnnInputTensor", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<std::span<const uint8_t>> CnnInputTensorInfo(CNN_INPUT_TENSOR_INFO, "CnnInputTensorInfo", "rpi", ControlId::Direction::Out);
+-
+-extern const Control<std::span<const int32_t, 2>> CnnKpiInfo(CNN_KPI_INFO, "CnnKpiInfo", "rpi", ControlId::Direction::Out);
+-
+-
+-
+-} /* namespace rpi */
+-
+ namespace debug {
+ 
+ 
+@@ -2754,21 +2411,6 @@ extern const ControlIdMap controls {
+ 	{ draft::FACE_DETECT_FACE_SCORES, &draft::FaceDetectFaceScores },
+ 	{ draft::FACE_DETECT_FACE_LANDMARKS, &draft::FaceDetectFaceLandmarks },
+ 	{ draft::FACE_DETECT_FACE_IDS, &draft::FaceDetectFaceIds },
+-	{ rpi::STATS_OUTPUT_ENABLE, &rpi::StatsOutputEnable },
+-	{ rpi::BCM2835_STATS_OUTPUT, &rpi::Bcm2835StatsOutput },
+-	{ rpi::SCALER_CROPS, &rpi::ScalerCrops },
+-	{ rpi::PISP_STATS_OUTPUT, &rpi::PispStatsOutput },
+-	{ rpi::SYNC_MODE, &rpi::SyncMode },
+-	{ rpi::SYNC_READY, &rpi::SyncReady },
+-	{ rpi::SYNC_TIMER, &rpi::SyncTimer },
+-	{ rpi::SYNC_FRAMES, &rpi::SyncFrames },
+-	{ rpi::CONTROL_LIST_SEQUENCE, &rpi::ControlListSequence },
+-	{ rpi::CNN_OUTPUT_TENSOR, &rpi::CnnOutputTensor },
+-	{ rpi::CNN_OUTPUT_TENSOR_INFO, &rpi::CnnOutputTensorInfo },
+-	{ rpi::CNN_ENABLE_INPUT_TENSOR, &rpi::CnnEnableInputTensor },
+-	{ rpi::CNN_INPUT_TENSOR, &rpi::CnnInputTensor },
+-	{ rpi::CNN_INPUT_TENSOR_INFO, &rpi::CnnInputTensorInfo },
+-	{ rpi::CNN_KPI_INFO, &rpi::CnnKpiInfo },
+ };
+ 
+ } /* namespace controls */
+diff --git a/meson_generated/src/libcamera/ipa_pub_key.cpp b/meson_generated/src/libcamera/ipa_pub_key.cpp
+index e98d5300..9f6101ab 100644
+--- a/meson_generated/src/libcamera/ipa_pub_key.cpp
++++ b/meson_generated/src/libcamera/ipa_pub_key.cpp
+@@ -17,39 +17,39 @@ const uint8_t IPAManager::publicKeyData_[] = {
+ 	0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x01,
+ 	0x01, 0x05, 0x00, 0x03, 0x82, 0x01, 0x0f, 0x00,
+ 	0x30, 0x82, 0x01, 0x0a, 0x02, 0x82, 0x01, 0x01,
+-	0x00, 0xe1, 0x63, 0x6c, 0xa1, 0xf4, 0xe9, 0x94,
+-	0x2d, 0xc4, 0x73, 0x9a, 0xac, 0xd7, 0x45, 0x8e,
+-	0x49, 0x79, 0x43, 0xd6, 0x01, 0x50, 0x6e, 0x5e,
+-	0x67, 0x9a, 0x9c, 0x55, 0xe4, 0xb7, 0x78, 0xf0,
+-	0xc0, 0x16, 0x51, 0x5b, 0x41, 0xa9, 0x75, 0xad,
+-	0x19, 0x9c, 0x4c, 0xb0, 0xa6, 0xc4, 0x91, 0x53,
+-	0x8b, 0xd8, 0xb2, 0xc6, 0x1c, 0x15, 0xbe, 0xeb,
+-	0x9d, 0xac, 0xcc, 0xea, 0x46, 0xb9, 0x10, 0xf1,
+-	0xb9, 0x42, 0x78, 0x6e, 0xff, 0xf4, 0xd4, 0x50,
+-	0xec, 0x94, 0x39, 0x28, 0xbb, 0xdc, 0x56, 0x92,
+-	0xb0, 0x74, 0xcb, 0xfb, 0xae, 0x2e, 0x40, 0x79,
+-	0xdf, 0x22, 0x69, 0xca, 0x48, 0x4c, 0xb3, 0x8b,
+-	0x8c, 0x2f, 0x88, 0x08, 0x23, 0x1e, 0xe6, 0x79,
+-	0x50, 0x35, 0xe7, 0xd1, 0xbd, 0x67, 0x71, 0x66,
+-	0xa8, 0x6a, 0xff, 0x1b, 0xf8, 0x23, 0xb9, 0x09,
+-	0x35, 0x1b, 0x16, 0xe9, 0xf6, 0x99, 0x5a, 0x06,
+-	0x69, 0xff, 0xb1, 0x49, 0xaa, 0x98, 0x77, 0x43,
+-	0xf1, 0x1e, 0x38, 0x00, 0x8d, 0x15, 0x3b, 0x69,
+-	0xa9, 0xd0, 0x7e, 0x5b, 0xbb, 0xef, 0xbd, 0xbf,
+-	0x0c, 0xe8, 0x59, 0x7e, 0x3f, 0xd9, 0xc5, 0x62,
+-	0xad, 0xf4, 0x9c, 0x81, 0x33, 0xd4, 0xee, 0x5e,
+-	0xea, 0x29, 0x91, 0x73, 0x15, 0xca, 0x8a, 0x9b,
+-	0x3f, 0x6d, 0x4b, 0xb6, 0xe6, 0xf9, 0xc8, 0xc3,
+-	0xf6, 0xf4, 0xb3, 0x9c, 0x61, 0x62, 0xb9, 0x82,
+-	0x22, 0x0d, 0x79, 0xa8, 0x87, 0x5d, 0x8b, 0x3a,
+-	0xb6, 0xb6, 0xc3, 0xb7, 0x6a, 0x24, 0x06, 0xf9,
+-	0x41, 0x29, 0x6d, 0xcc, 0x5a, 0x56, 0x66, 0x76,
+-	0xaf, 0x60, 0x04, 0x3c, 0xe4, 0x4e, 0x2b, 0xc5,
+-	0x3d, 0x43, 0x4d, 0xcc, 0x97, 0x9c, 0x33, 0x61,
+-	0xef, 0x4b, 0x47, 0x91, 0xd8, 0x03, 0xf2, 0x60,
+-	0x62, 0x8c, 0x5a, 0x48, 0x8d, 0xb4, 0x7b, 0xe2,
+-	0xfc, 0x3e, 0x46, 0x2c, 0x2c, 0x10, 0x54, 0x97,
+-	0xdd, 0x02, 0x03, 0x01, 0x00, 0x01
++	0x00, 0xda, 0xac, 0x9b, 0xd5, 0xbe, 0xf5, 0xb6,
++	0x4b, 0xd1, 0xdc, 0xb7, 0xc9, 0x43, 0x88, 0x7d,
++	0x22, 0x74, 0x56, 0x2d, 0x4b, 0x93, 0x96, 0xa4,
++	0xd2, 0x78, 0xb8, 0x15, 0xce, 0xc5, 0xfa, 0x85,
++	0x6b, 0xc7, 0x14, 0x9e, 0x03, 0xa5, 0xe4, 0xae,
++	0x20, 0xc0, 0x54, 0x0e, 0x44, 0xe0, 0x1f, 0xf3,
++	0x86, 0xd7, 0xcd, 0x6d, 0x2e, 0x27, 0x9b, 0x08,
++	0x54, 0x2a, 0x41, 0x0b, 0x0c, 0xeb, 0xbe, 0xc0,
++	0x15, 0xd8, 0x9a, 0x66, 0x75, 0xa9, 0x66, 0x7d,
++	0x73, 0xd4, 0xd0, 0x90, 0xec, 0xe9, 0xcf, 0x6c,
++	0x7a, 0x7e, 0xc2, 0xb2, 0xd5, 0x50, 0xe4, 0xa6,
++	0x31, 0x7f, 0x89, 0x0f, 0x59, 0x59, 0xf3, 0x24,
++	0x31, 0x1e, 0x9e, 0x62, 0xf7, 0xde, 0x6f, 0x1b,
++	0xf4, 0xb3, 0xab, 0x67, 0x1c, 0x00, 0xe8, 0xe6,
++	0xf1, 0x0a, 0xa6, 0x36, 0x40, 0x60, 0x56, 0xd9,
++	0x01, 0xe5, 0x71, 0x99, 0x12, 0x54, 0x1c, 0xa3,
++	0xfc, 0x64, 0xcc, 0x24, 0xeb, 0x44, 0x85, 0x92,
++	0xe7, 0x91, 0x69, 0x49, 0x67, 0xa5, 0x40, 0x62,
++	0x93, 0x47, 0x04, 0x45, 0x6c, 0x4b, 0xad, 0x38,
++	0x6e, 0x68, 0x33, 0x7b, 0xc2, 0xaf, 0x4d, 0x90,
++	0xc7, 0xb1, 0x20, 0x0c, 0x6f, 0x82, 0xd3, 0xd3,
++	0xa5, 0x50, 0xd0, 0x95, 0x6a, 0xb6, 0x39, 0xf5,
++	0xdb, 0xb6, 0x73, 0x79, 0xa0, 0x8b, 0x8a, 0x25,
++	0xed, 0xfc, 0xbb, 0x15, 0x61, 0x60, 0xec, 0x9f,
++	0x52, 0xf5, 0xe3, 0x6c, 0x2c, 0x86, 0xb1, 0x80,
++	0x36, 0x1f, 0xe1, 0x23, 0xe1, 0x6e, 0x2d, 0x05,
++	0xae, 0x70, 0x47, 0x60, 0x34, 0x3d, 0x10, 0x55,
++	0xf8, 0x66, 0x30, 0x40, 0x29, 0x8e, 0xe2, 0x72,
++	0x66, 0x5d, 0xf9, 0x98, 0x87, 0xf5, 0xb1, 0xc9,
++	0xe9, 0x99, 0xfd, 0x8f, 0x77, 0xc3, 0x65, 0x00,
++	0x6d, 0x68, 0x43, 0x8e, 0x5d, 0x3e, 0x95, 0x15,
++	0xae, 0x23, 0xa8, 0x56, 0x21, 0x66, 0x56, 0x64,
++	0x0b, 0x02, 0x03, 0x01, 0x00, 0x01
+ };
+ 
+ const PubKey IPAManager::pubKey_{ { IPAManager::publicKeyData_ } };
+diff --git a/meson_generated/src/libcamera/proxy/raspberrypi_ipa_proxy.cpp b/meson_generated/src/libcamera/proxy/raspberrypi_ipa_proxy.cpp
+deleted file mode 100644
+index 1702280f..00000000
+--- a/meson_generated/src/libcamera/proxy/raspberrypi_ipa_proxy.cpp
++++ /dev/null
+@@ -1,683 +0,0 @@
+-/* SPDX-License-Identifier: LGPL-2.1-or-later */
+-/*
+- * Copyright (C) 2020, Google Inc.
+- *
+- * Image Processing Algorithm proxy for raspberrypi
+- *
+- * This file is auto-generated. Do not edit.
+- */
+-
+-#include <libcamera/ipa/raspberrypi_ipa_proxy.h>
+-
+-#include <memory>
+-#include <string>
+-#include <vector>
+-
+-#include <libcamera/ipa/ipa_module_info.h>
+-#include <libcamera/ipa/raspberrypi_ipa_interface.h>
+-#include <libcamera/ipa/raspberrypi_ipa_serializer.h>
+-
+-#include <libcamera/base/log.h>
+-#include <libcamera/base/thread.h>
+-
+-#include "libcamera/internal/control_serializer.h"
+-#include "libcamera/internal/ipa_data_serializer.h"
+-#include "libcamera/internal/ipa_module.h"
+-#include "libcamera/internal/ipa_proxy.h"
+-#include "libcamera/internal/ipc_pipe.h"
+-#include "libcamera/internal/ipc_pipe_unixsocket.h"
+-#include "libcamera/internal/ipc_unixsocket.h"
+-#include "libcamera/internal/process.h"
+-
+-namespace libcamera {
+-
+-LOG_DECLARE_CATEGORY(IPAProxy)
+-
+-namespace ipa {
+-
+-namespace RPi {
+-
+-
+-IPAProxyRPiThreaded::IPAProxyRPiThreaded(IPAModule *ipam, const CameraManager &cm)
+-	: IPAProxyRPi(ipam, cm), thread_("IPAProxyRPi")
+-{
+-	LOG(IPAProxy, Debug)
+-		<< "initializing raspberrypi proxy in thread: loading IPA from "
+-		<< ipam->path();
+-
+-	if (!ipam->load())
+-		return;
+-
+-	IPAInterface *ipai = ipam->createInterface();
+-	if (!ipai) {
+-		LOG(IPAProxy, Error)
+-			<< "Failed to create IPA context for " << ipam->path();
+-		return;
+-	}
+-
+-	ipa_ = std::unique_ptr<IPARPiInterface>(static_cast<IPARPiInterface *>(ipai));
+-	proxy_.setIPA(ipa_.get());
+-
+-
+-	ipa_->prepareIspComplete.connect(this, &IPAProxyRPiThreaded::prepareIspCompleteHandler);
+-	ipa_->processStatsComplete.connect(this, &IPAProxyRPiThreaded::processStatsCompleteHandler);
+-	ipa_->metadataReady.connect(this, &IPAProxyRPiThreaded::metadataReadyHandler);
+-	ipa_->setIspControls.connect(this, &IPAProxyRPiThreaded::setIspControlsHandler);
+-	ipa_->setDelayedControls.connect(this, &IPAProxyRPiThreaded::setDelayedControlsHandler);
+-	ipa_->setLensControls.connect(this, &IPAProxyRPiThreaded::setLensControlsHandler);
+-	ipa_->setCameraTimeout.connect(this, &IPAProxyRPiThreaded::setCameraTimeoutHandler);
+-
+-	valid_ = true;
+-}
+-
+-IPAProxyRPiThreaded::~IPAProxyRPiThreaded() = default;
+-
+-
+-int32_t IPAProxyRPiThreaded::init(
+-	const IPASettings &settings,
+-	const InitParams &params,
+-	InitResult *result)
+-{
+-	int32_t _ret = ipa_->init(settings, params, result);
+-
+-	proxy_.moveToThread(&thread_);
+-
+-	return _ret;
+-}
+-
+-void IPAProxyRPiThreaded::start(
+-	const ControlList &controls,
+-	StartResult *result)
+-{
+-	state_ = ProxyRunning;
+-	thread_.start();
+-
+-	return proxy_.invokeMethod(&ThreadProxy::start, ConnectionTypeBlocking, controls, result);
+-}
+-
+-void IPAProxyRPiThreaded::stop()
+-{
+-	ASSERT(state_ != ProxyStopping);
+-	if (state_ != ProxyRunning)
+-		return;
+-
+-	state_ = ProxyStopping;
+-
+-	proxy_.invokeMethod(&ThreadProxy::stop, ConnectionTypeBlocking);
+-
+-	thread_.exit();
+-	thread_.wait();
+-
+-	Thread::current()->dispatchMessages(Message::Type::InvokeMessage, this);
+-
+-	state_ = ProxyStopped;
+-}
+-
+-int32_t IPAProxyRPiThreaded::configure(
+-	const IPACameraSensorInfo &sensorInfo,
+-	const ConfigParams &params,
+-	ConfigResult *result)
+-{
+-	return ipa_->configure(sensorInfo, params, result);
+-
+-}
+-
+-void IPAProxyRPiThreaded::mapBuffers(
+-	const std::vector<libcamera::IPABuffer> &buffers)
+-{
+-	return ipa_->mapBuffers(buffers);
+-
+-}
+-
+-void IPAProxyRPiThreaded::unmapBuffers(
+-	const std::vector<uint32_t> &ids)
+-{
+-	return ipa_->unmapBuffers(ids);
+-
+-}
+-
+-void IPAProxyRPiThreaded::prepareIsp(
+-	const PrepareParams &params)
+-{
+-	ASSERT(state_ == ProxyRunning);
+-	proxy_.invokeMethod(&ThreadProxy::prepareIsp, ConnectionTypeQueued, params);
+-}
+-
+-void IPAProxyRPiThreaded::processStats(
+-	const ProcessParams &params)
+-{
+-	ASSERT(state_ == ProxyRunning);
+-	proxy_.invokeMethod(&ThreadProxy::processStats, ConnectionTypeQueued, params);
+-}
+-
+-
+-
+-void IPAProxyRPiThreaded::prepareIspCompleteHandler(
+-	const BufferIds &buffers,
+-	const bool stitchSwapBuffers)
+-{
+-	ASSERT(state_ != ProxyStopped);
+-	prepareIspComplete.emit(buffers, stitchSwapBuffers);
+-}
+-
+-void IPAProxyRPiThreaded::processStatsCompleteHandler(
+-	const BufferIds &buffers)
+-{
+-	ASSERT(state_ != ProxyStopped);
+-	processStatsComplete.emit(buffers);
+-}
+-
+-void IPAProxyRPiThreaded::metadataReadyHandler(
+-	const ControlList &metadata)
+-{
+-	ASSERT(state_ != ProxyStopped);
+-	metadataReady.emit(metadata);
+-}
+-
+-void IPAProxyRPiThreaded::setIspControlsHandler(
+-	const ControlList &controls)
+-{
+-	ASSERT(state_ != ProxyStopped);
+-	setIspControls.emit(controls);
+-}
+-
+-void IPAProxyRPiThreaded::setDelayedControlsHandler(
+-	const ControlList &controls,
+-	const uint32_t delayContext)
+-{
+-	ASSERT(state_ != ProxyStopped);
+-	setDelayedControls.emit(controls, delayContext);
+-}
+-
+-void IPAProxyRPiThreaded::setLensControlsHandler(
+-	const ControlList &controls)
+-{
+-	ASSERT(state_ != ProxyStopped);
+-	setLensControls.emit(controls);
+-}
+-
+-void IPAProxyRPiThreaded::setCameraTimeoutHandler(
+-	const uint32_t maxFrameLengthMs)
+-{
+-	ASSERT(state_ != ProxyStopped);
+-	setCameraTimeout.emit(maxFrameLengthMs);
+-}
+-
+-
+-/* ========================================================================== */
+-
+-IPAProxyRPiIsolated::IPAProxyRPiIsolated(IPAModule *ipam, const CameraManager &cm)
+-	: IPAProxyRPi(ipam, cm),
+-	  controlSerializer_(ControlSerializer::Role::Proxy), seq_(0)
+-{
+-	LOG(IPAProxy, Debug)
+-		<< "initializing raspberrypi proxy in isolation: loading IPA from "
+-		<< ipam->path();
+-
+-	const std::string proxyWorkerPath = resolvePath("raspberrypi_ipa_proxy");
+-	if (proxyWorkerPath.empty()) {
+-		LOG(IPAProxy, Error) << "Failed to get proxy worker path";
+-		return;
+-	}
+-
+-	auto ipc = std::make_unique<IPCPipeUnixSocket>(ipam->path().c_str(),
+-						       proxyWorkerPath.c_str());
+-	if (!ipc->isConnected()) {
+-		LOG(IPAProxy, Error) << "Failed to create IPCPipe";
+-		return;
+-	}
+-
+-	ipc->recv.connect(this, &IPAProxyRPiIsolated::recvMessage);
+-
+-	ipc_ = std::move(ipc);
+-	valid_ = true;
+-}
+-
+-IPAProxyRPiIsolated::~IPAProxyRPiIsolated()
+-{
+-	if (ipc_) {
+-		IPCMessage::Header header =
+-			{ static_cast<uint32_t>(_RPiCmd::Exit), seq_++ };
+-		IPCMessage msg(header);
+-		ipc_->sendAsync(msg);
+-	}
+-}
+-
+-
+-int32_t IPAProxyRPiIsolated::init(
+-	const IPASettings &settings,
+-	const InitParams &params,
+-	InitResult *result)
+-{
+-	IPCMessage::Header _header = { static_cast<uint32_t>(_RPiCmd::Init), seq_++ };
+-	IPCMessage _ipcInputBuf(_header);
+-	IPCMessage _ipcOutputBuf;
+-
+-
+-	std::vector<uint8_t> settingsBuf;
+-	std::tie(settingsBuf, std::ignore) =
+-		IPADataSerializer<libcamera::IPASettings>::serialize(settings);
+-	std::vector<uint8_t> paramsBuf;
+-	std::vector<SharedFD> paramsFds;
+-	std::tie(paramsBuf, paramsFds) =
+-		IPADataSerializer<ipa::RPi::InitParams>::serialize(params);
+-	appendPOD<uint32_t>(_ipcInputBuf.data(), settingsBuf.size());
+-	appendPOD<uint32_t>(_ipcInputBuf.data(), paramsBuf.size());
+-	appendPOD<uint32_t>(_ipcInputBuf.data(), paramsFds.size());
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), settingsBuf.begin(), settingsBuf.end());
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), paramsBuf.begin(), paramsBuf.end());
+-	_ipcInputBuf.fds().insert(_ipcInputBuf.fds().end(), paramsFds.begin(), paramsFds.end());
+-
+-
+-	int _ret = ipc_->sendSync(_ipcInputBuf, &_ipcOutputBuf);
+-	if (_ret < 0) {
+-		LOG(IPAProxy, Error) << "Failed to call init: " << _ret;
+-		return static_cast<int32_t>(_ret);
+-	}
+-
+-	int32_t _retValue = IPADataSerializer<int32_t>::deserialize(_ipcOutputBuf.data(), 0);
+-
+-
+-
+-	const size_t resultStart = 4;
+-
+-
+-	if (result) {
+-                *result =
+-                IPADataSerializer<ipa::RPi::InitResult>::deserialize(
+-                	_ipcOutputBuf.data().cbegin() + resultStart,
+-                	_ipcOutputBuf.data().cend(),
+-                	&controlSerializer_);
+-	}
+-
+-
+-	return _retValue;
+-
+-}
+-
+-
+-void IPAProxyRPiIsolated::start(
+-	const ControlList &controls,
+-	StartResult *result)
+-{
+-	IPCMessage::Header _header = { static_cast<uint32_t>(_RPiCmd::Start), seq_++ };
+-	IPCMessage _ipcInputBuf(_header);
+-	IPCMessage _ipcOutputBuf;
+-
+-
+-	std::vector<uint8_t> controlsBuf;
+-	std::tie(controlsBuf, std::ignore) =
+-		IPADataSerializer<libcamera::ControlList>::serialize(controls, &controlSerializer_);
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), controlsBuf.begin(), controlsBuf.end());
+-
+-
+-	int _ret = ipc_->sendSync(_ipcInputBuf, &_ipcOutputBuf);
+-	if (_ret < 0) {
+-		LOG(IPAProxy, Error) << "Failed to call start: " << _ret;
+-		return;
+-	}
+-
+-
+-
+-	const size_t resultStart = 0;
+-
+-
+-	if (result) {
+-                *result =
+-                IPADataSerializer<ipa::RPi::StartResult>::deserialize(
+-                	_ipcOutputBuf.data().cbegin() + resultStart,
+-                	_ipcOutputBuf.data().cend(),
+-                	&controlSerializer_);
+-	}
+-
+-}
+-
+-
+-void IPAProxyRPiIsolated::stop()
+-{
+-	IPCMessage::Header _header = { static_cast<uint32_t>(_RPiCmd::Stop), seq_++ };
+-	IPCMessage _ipcInputBuf(_header);
+-
+-
+-
+-
+-	int _ret = ipc_->sendSync(_ipcInputBuf);
+-	if (_ret < 0) {
+-		LOG(IPAProxy, Error) << "Failed to call stop: " << _ret;
+-		return;
+-	}
+-}
+-
+-
+-int32_t IPAProxyRPiIsolated::configure(
+-	const IPACameraSensorInfo &sensorInfo,
+-	const ConfigParams &params,
+-	ConfigResult *result)
+-{
+-	controlSerializer_.reset();
+-	IPCMessage::Header _header = { static_cast<uint32_t>(_RPiCmd::Configure), seq_++ };
+-	IPCMessage _ipcInputBuf(_header);
+-	IPCMessage _ipcOutputBuf;
+-
+-
+-	std::vector<uint8_t> sensorInfoBuf;
+-	std::tie(sensorInfoBuf, std::ignore) =
+-		IPADataSerializer<libcamera::IPACameraSensorInfo>::serialize(sensorInfo);
+-	std::vector<uint8_t> paramsBuf;
+-	std::vector<SharedFD> paramsFds;
+-	std::tie(paramsBuf, paramsFds) =
+-		IPADataSerializer<ipa::RPi::ConfigParams>::serialize(params, &controlSerializer_);
+-	appendPOD<uint32_t>(_ipcInputBuf.data(), sensorInfoBuf.size());
+-	appendPOD<uint32_t>(_ipcInputBuf.data(), paramsBuf.size());
+-	appendPOD<uint32_t>(_ipcInputBuf.data(), paramsFds.size());
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), sensorInfoBuf.begin(), sensorInfoBuf.end());
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), paramsBuf.begin(), paramsBuf.end());
+-	_ipcInputBuf.fds().insert(_ipcInputBuf.fds().end(), paramsFds.begin(), paramsFds.end());
+-
+-
+-	int _ret = ipc_->sendSync(_ipcInputBuf, &_ipcOutputBuf);
+-	if (_ret < 0) {
+-		LOG(IPAProxy, Error) << "Failed to call configure: " << _ret;
+-		return static_cast<int32_t>(_ret);
+-	}
+-
+-	int32_t _retValue = IPADataSerializer<int32_t>::deserialize(_ipcOutputBuf.data(), 0);
+-
+-
+-
+-	const size_t resultStart = 4;
+-
+-
+-	if (result) {
+-                *result =
+-                IPADataSerializer<ipa::RPi::ConfigResult>::deserialize(
+-                	_ipcOutputBuf.data().cbegin() + resultStart,
+-                	_ipcOutputBuf.data().cend(),
+-                	&controlSerializer_);
+-	}
+-
+-
+-	return _retValue;
+-
+-}
+-
+-
+-void IPAProxyRPiIsolated::mapBuffers(
+-	const std::vector<libcamera::IPABuffer> &buffers)
+-{
+-	IPCMessage::Header _header = { static_cast<uint32_t>(_RPiCmd::MapBuffers), seq_++ };
+-	IPCMessage _ipcInputBuf(_header);
+-
+-
+-	std::vector<uint8_t> buffersBuf;
+-	std::vector<SharedFD> buffersFds;
+-	std::tie(buffersBuf, buffersFds) =
+-		IPADataSerializer<std::vector<libcamera::IPABuffer>>::serialize(buffers);
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), buffersBuf.begin(), buffersBuf.end());
+-	_ipcInputBuf.fds().insert(_ipcInputBuf.fds().end(), buffersFds.begin(), buffersFds.end());
+-
+-
+-	int _ret = ipc_->sendSync(_ipcInputBuf);
+-	if (_ret < 0) {
+-		LOG(IPAProxy, Error) << "Failed to call mapBuffers: " << _ret;
+-		return;
+-	}
+-}
+-
+-
+-void IPAProxyRPiIsolated::unmapBuffers(
+-	const std::vector<uint32_t> &ids)
+-{
+-	IPCMessage::Header _header = { static_cast<uint32_t>(_RPiCmd::UnmapBuffers), seq_++ };
+-	IPCMessage _ipcInputBuf(_header);
+-
+-
+-	std::vector<uint8_t> idsBuf;
+-	std::tie(idsBuf, std::ignore) =
+-		IPADataSerializer<std::vector<uint32_t>>::serialize(ids);
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), idsBuf.begin(), idsBuf.end());
+-
+-
+-	int _ret = ipc_->sendSync(_ipcInputBuf);
+-	if (_ret < 0) {
+-		LOG(IPAProxy, Error) << "Failed to call unmapBuffers: " << _ret;
+-		return;
+-	}
+-}
+-
+-
+-void IPAProxyRPiIsolated::prepareIsp(
+-	const PrepareParams &params)
+-{
+-	IPCMessage::Header _header = { static_cast<uint32_t>(_RPiCmd::PrepareIsp), seq_++ };
+-	IPCMessage _ipcInputBuf(_header);
+-
+-
+-	std::vector<uint8_t> paramsBuf;
+-	std::tie(paramsBuf, std::ignore) =
+-		IPADataSerializer<ipa::RPi::PrepareParams>::serialize(params, &controlSerializer_);
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), paramsBuf.begin(), paramsBuf.end());
+-
+-
+-	int _ret = ipc_->sendAsync(_ipcInputBuf);
+-	if (_ret < 0) {
+-		LOG(IPAProxy, Error) << "Failed to call prepareIsp: " << _ret;
+-		return;
+-	}
+-}
+-
+-
+-void IPAProxyRPiIsolated::processStats(
+-	const ProcessParams &params)
+-{
+-	IPCMessage::Header _header = { static_cast<uint32_t>(_RPiCmd::ProcessStats), seq_++ };
+-	IPCMessage _ipcInputBuf(_header);
+-
+-
+-	std::vector<uint8_t> paramsBuf;
+-	std::tie(paramsBuf, std::ignore) =
+-		IPADataSerializer<ipa::RPi::ProcessParams>::serialize(params);
+-	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), paramsBuf.begin(), paramsBuf.end());
+-
+-
+-	int _ret = ipc_->sendAsync(_ipcInputBuf);
+-	if (_ret < 0) {
+-		LOG(IPAProxy, Error) << "Failed to call processStats: " << _ret;
+-		return;
+-	}
+-}
+-
+-
+-
+-void IPAProxyRPiIsolated::recvMessage(const IPCMessage &data)
+-{
+-	size_t dataSize = data.data().size();
+-	_RPiEventCmd _cmd = static_cast<_RPiEventCmd>(data.header().cmd);
+-
+-	switch (_cmd) {
+-	case _RPiEventCmd::PrepareIspComplete: {
+-		prepareIspCompleteHandler(data.data().cbegin(), dataSize, data.fds());
+-		break;
+-	}
+-	case _RPiEventCmd::ProcessStatsComplete: {
+-		processStatsCompleteHandler(data.data().cbegin(), dataSize, data.fds());
+-		break;
+-	}
+-	case _RPiEventCmd::MetadataReady: {
+-		metadataReadyHandler(data.data().cbegin(), dataSize, data.fds());
+-		break;
+-	}
+-	case _RPiEventCmd::SetIspControls: {
+-		setIspControlsHandler(data.data().cbegin(), dataSize, data.fds());
+-		break;
+-	}
+-	case _RPiEventCmd::SetDelayedControls: {
+-		setDelayedControlsHandler(data.data().cbegin(), dataSize, data.fds());
+-		break;
+-	}
+-	case _RPiEventCmd::SetLensControls: {
+-		setLensControlsHandler(data.data().cbegin(), dataSize, data.fds());
+-		break;
+-	}
+-	case _RPiEventCmd::SetCameraTimeout: {
+-		setCameraTimeoutHandler(data.data().cbegin(), dataSize, data.fds());
+-		break;
+-	}
+-	default:
+-		LOG(IPAProxy, Error) << "Unknown command " << static_cast<uint32_t>(_cmd);
+-	}
+-}
+-
+-
+-void IPAProxyRPiIsolated::prepareIspCompleteHandler(
+-	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
+-	[[maybe_unused]] size_t dataSize,
+-	[[maybe_unused]] const std::vector<SharedFD> &fds)
+-{
+-
+-	[[maybe_unused]] const size_t buffersBufSize = readPOD<uint32_t>(data, 0, data + dataSize);
+-	[[maybe_unused]] const size_t stitchSwapBuffersBufSize = readPOD<uint32_t>(data, 4, data + dataSize);
+-
+-	const size_t buffersStart = 8;
+-	const size_t stitchSwapBuffersStart = buffersStart + buffersBufSize;
+-
+-
+-	BufferIds buffers =
+-        IPADataSerializer<ipa::RPi::BufferIds>::deserialize(
+-        	data + buffersStart,
+-        	data + buffersStart + buffersBufSize);
+-
+-	bool stitchSwapBuffers =
+-        IPADataSerializer<bool>::deserialize(
+-        	data + stitchSwapBuffersStart,
+-        	data + stitchSwapBuffersStart + stitchSwapBuffersBufSize);
+-
+-	prepareIspComplete.emit(buffers, stitchSwapBuffers);
+-}
+-
+-void IPAProxyRPiIsolated::processStatsCompleteHandler(
+-	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
+-	[[maybe_unused]] size_t dataSize,
+-	[[maybe_unused]] const std::vector<SharedFD> &fds)
+-{
+-
+-
+-	const size_t buffersStart = 0;
+-
+-
+-	BufferIds buffers =
+-        IPADataSerializer<ipa::RPi::BufferIds>::deserialize(
+-        	data + buffersStart,
+-        	data + dataSize);
+-
+-	processStatsComplete.emit(buffers);
+-}
+-
+-void IPAProxyRPiIsolated::metadataReadyHandler(
+-	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
+-	[[maybe_unused]] size_t dataSize,
+-	[[maybe_unused]] const std::vector<SharedFD> &fds)
+-{
+-
+-
+-	const size_t metadataStart = 0;
+-
+-
+-	ControlList metadata =
+-        IPADataSerializer<libcamera::ControlList>::deserialize(
+-        	data + metadataStart,
+-        	data + dataSize,
+-        	&controlSerializer_);
+-
+-	metadataReady.emit(metadata);
+-}
+-
+-void IPAProxyRPiIsolated::setIspControlsHandler(
+-	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
+-	[[maybe_unused]] size_t dataSize,
+-	[[maybe_unused]] const std::vector<SharedFD> &fds)
+-{
+-
+-
+-	const size_t controlsStart = 0;
+-
+-
+-	ControlList controls =
+-        IPADataSerializer<libcamera::ControlList>::deserialize(
+-        	data + controlsStart,
+-        	data + dataSize,
+-        	&controlSerializer_);
+-
+-	setIspControls.emit(controls);
+-}
+-
+-void IPAProxyRPiIsolated::setDelayedControlsHandler(
+-	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
+-	[[maybe_unused]] size_t dataSize,
+-	[[maybe_unused]] const std::vector<SharedFD> &fds)
+-{
+-
+-	[[maybe_unused]] const size_t controlsBufSize = readPOD<uint32_t>(data, 0, data + dataSize);
+-	[[maybe_unused]] const size_t delayContextBufSize = readPOD<uint32_t>(data, 4, data + dataSize);
+-
+-	const size_t controlsStart = 8;
+-	const size_t delayContextStart = controlsStart + controlsBufSize;
+-
+-
+-	ControlList controls =
+-        IPADataSerializer<libcamera::ControlList>::deserialize(
+-        	data + controlsStart,
+-        	data + controlsStart + controlsBufSize,
+-        	&controlSerializer_);
+-
+-	uint32_t delayContext =
+-        IPADataSerializer<uint32_t>::deserialize(
+-        	data + delayContextStart,
+-        	data + delayContextStart + delayContextBufSize);
+-
+-	setDelayedControls.emit(controls, delayContext);
+-}
+-
+-void IPAProxyRPiIsolated::setLensControlsHandler(
+-	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
+-	[[maybe_unused]] size_t dataSize,
+-	[[maybe_unused]] const std::vector<SharedFD> &fds)
+-{
+-
+-
+-	const size_t controlsStart = 0;
+-
+-
+-	ControlList controls =
+-        IPADataSerializer<libcamera::ControlList>::deserialize(
+-        	data + controlsStart,
+-        	data + dataSize,
+-        	&controlSerializer_);
+-
+-	setLensControls.emit(controls);
+-}
+-
+-void IPAProxyRPiIsolated::setCameraTimeoutHandler(
+-	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
+-	[[maybe_unused]] size_t dataSize,
+-	[[maybe_unused]] const std::vector<SharedFD> &fds)
+-{
+-
+-
+-	const size_t maxFrameLengthMsStart = 0;
+-
+-
+-	uint32_t maxFrameLengthMs =
+-        IPADataSerializer<uint32_t>::deserialize(
+-        	data + maxFrameLengthMsStart,
+-        	data + dataSize);
+-
+-	setCameraTimeout.emit(maxFrameLengthMs);
+-}
+-
+-
+-} /* namespace RPi */
+-
+-} /* namespace ipa */
+-
+-} /* namespace libcamera */
+\ No newline at end of file
+diff --git a/meson_generated/src/libcamera/proxy/softisp_ipa_proxy.cpp b/meson_generated/src/libcamera/proxy/softisp_ipa_proxy.cpp
+new file mode 100644
+index 00000000..8286ef4e
+--- /dev/null
++++ b/meson_generated/src/libcamera/proxy/softisp_ipa_proxy.cpp
+@@ -0,0 +1,569 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Copyright (C) 2020, Google Inc.
++ *
++ * Image Processing Algorithm proxy for softisp
++ *
++ * This file is auto-generated. Do not edit.
++ */
++
++#include <libcamera/ipa/softisp_ipa_proxy.h>
++
++#include <memory>
++#include <string>
++#include <vector>
++
++#include <libcamera/ipa/ipa_module_info.h>
++#include <libcamera/ipa/softisp_ipa_interface.h>
++#include <libcamera/ipa/softisp_ipa_serializer.h>
++
++#include <libcamera/base/log.h>
++#include <libcamera/base/thread.h>
++
++#include "libcamera/internal/control_serializer.h"
++#include "libcamera/internal/ipa_data_serializer.h"
++#include "libcamera/internal/ipa_module.h"
++#include "libcamera/internal/ipa_proxy.h"
++#include "libcamera/internal/ipc_pipe.h"
++#include "libcamera/internal/ipc_pipe_unixsocket.h"
++#include "libcamera/internal/ipc_unixsocket.h"
++#include "libcamera/internal/process.h"
++
++namespace libcamera {
++
++LOG_DECLARE_CATEGORY(IPAProxy)
++
++namespace ipa {
++
++namespace softisp {
++
++
++IPAProxySoftIspThreaded::IPAProxySoftIspThreaded(IPAModule *ipam, const CameraManager &cm)
++	: IPAProxySoftIsp(ipam, cm), thread_("IPAProxySoftIsp")
++{
++	LOG(IPAProxy, Debug)
++		<< "initializing softisp proxy in thread: loading IPA from "
++		<< ipam->path();
++
++	if (!ipam->load())
++		return;
++
++	IPAInterface *ipai = ipam->createInterface();
++	if (!ipai) {
++		LOG(IPAProxy, Error)
++			<< "Failed to create IPA context for " << ipam->path();
++		return;
++	}
++
++	ipa_ = std::unique_ptr<IPASoftIspInterface>(static_cast<IPASoftIspInterface *>(ipai));
++	proxy_.setIPA(ipa_.get());
++
++
++	ipa_->setSensorControls.connect(this, &IPAProxySoftIspThreaded::setSensorControlsHandler);
++	ipa_->paramsComputed.connect(this, &IPAProxySoftIspThreaded::paramsComputedHandler);
++	ipa_->metadataReady.connect(this, &IPAProxySoftIspThreaded::metadataReadyHandler);
++
++	valid_ = true;
++}
++
++IPAProxySoftIspThreaded::~IPAProxySoftIspThreaded() = default;
++
++
++int32_t IPAProxySoftIspThreaded::init(
++	const IPASettings &settings,
++	const SharedFD &fdStats,
++	const SharedFD &fdParams,
++	const IPACameraSensorInfo &sensorInfo,
++	const ControlInfoMap &sensorControls,
++	ControlInfoMap *ipaControls,
++	bool *ccmEnabled,
++	bool *lscEnabled)
++{
++	int32_t _ret = ipa_->init(settings, fdStats, fdParams, sensorInfo, sensorControls, ipaControls, ccmEnabled, lscEnabled);
++
++	proxy_.moveToThread(&thread_);
++
++	return _ret;
++}
++
++int32_t IPAProxySoftIspThreaded::start()
++{
++	state_ = ProxyRunning;
++	thread_.start();
++
++	return proxy_.invokeMethod(&ThreadProxy::start, ConnectionTypeBlocking);
++}
++
++void IPAProxySoftIspThreaded::stop()
++{
++	ASSERT(state_ != ProxyStopping);
++	if (state_ != ProxyRunning)
++		return;
++
++	state_ = ProxyStopping;
++
++	proxy_.invokeMethod(&ThreadProxy::stop, ConnectionTypeBlocking);
++
++	thread_.exit();
++	thread_.wait();
++
++	Thread::current()->dispatchMessages(Message::Type::InvokeMessage, this);
++
++	state_ = ProxyStopped;
++}
++
++int32_t IPAProxySoftIspThreaded::configure(
++	const IPAConfigInfo &configInfo,
++	ControlInfoMap *ipaControls)
++{
++	return ipa_->configure(configInfo, ipaControls);
++
++}
++
++void IPAProxySoftIspThreaded::queueRequest(
++	const uint32_t frame,
++	const ControlList &sensorControls)
++{
++	ASSERT(state_ == ProxyRunning);
++	proxy_.invokeMethod(&ThreadProxy::queueRequest, ConnectionTypeQueued, frame, sensorControls);
++}
++
++void IPAProxySoftIspThreaded::computeParams(
++	const uint32_t frame)
++{
++	ASSERT(state_ == ProxyRunning);
++	proxy_.invokeMethod(&ThreadProxy::computeParams, ConnectionTypeQueued, frame);
++}
++
++void IPAProxySoftIspThreaded::processStats(
++	const uint32_t frame,
++	const uint32_t bufferId,
++	const ControlList &sensorControls)
++{
++	ASSERT(state_ == ProxyRunning);
++	proxy_.invokeMethod(&ThreadProxy::processStats, ConnectionTypeQueued, frame, bufferId, sensorControls);
++}
++
++
++
++void IPAProxySoftIspThreaded::setSensorControlsHandler(
++	const ControlList &sensorControls)
++{
++	ASSERT(state_ != ProxyStopped);
++	setSensorControls.emit(sensorControls);
++}
++
++void IPAProxySoftIspThreaded::paramsComputedHandler(
++	const uint32_t frame)
++{
++	ASSERT(state_ != ProxyStopped);
++	paramsComputed.emit(frame);
++}
++
++void IPAProxySoftIspThreaded::metadataReadyHandler(
++	const uint32_t frame,
++	const ControlList &metadata)
++{
++	ASSERT(state_ != ProxyStopped);
++	metadataReady.emit(frame, metadata);
++}
++
++
++/* ========================================================================== */
++
++IPAProxySoftIspIsolated::IPAProxySoftIspIsolated(IPAModule *ipam, const CameraManager &cm)
++	: IPAProxySoftIsp(ipam, cm),
++	  controlSerializer_(ControlSerializer::Role::Proxy), seq_(0)
++{
++	LOG(IPAProxy, Debug)
++		<< "initializing softisp proxy in isolation: loading IPA from "
++		<< ipam->path();
++
++	const std::string proxyWorkerPath = resolvePath("softisp_ipa_proxy");
++	if (proxyWorkerPath.empty()) {
++		LOG(IPAProxy, Error) << "Failed to get proxy worker path";
++		return;
++	}
++
++	auto ipc = std::make_unique<IPCPipeUnixSocket>(ipam->path().c_str(),
++						       proxyWorkerPath.c_str());
++	if (!ipc->isConnected()) {
++		LOG(IPAProxy, Error) << "Failed to create IPCPipe";
++		return;
++	}
++
++	ipc->recv.connect(this, &IPAProxySoftIspIsolated::recvMessage);
++
++	ipc_ = std::move(ipc);
++	valid_ = true;
++}
++
++IPAProxySoftIspIsolated::~IPAProxySoftIspIsolated()
++{
++	if (ipc_) {
++		IPCMessage::Header header =
++			{ static_cast<uint32_t>(_SoftIspCmd::Exit), seq_++ };
++		IPCMessage msg(header);
++		ipc_->sendAsync(msg);
++	}
++}
++
++
++int32_t IPAProxySoftIspIsolated::init(
++	const IPASettings &settings,
++	const SharedFD &fdStats,
++	const SharedFD &fdParams,
++	const IPACameraSensorInfo &sensorInfo,
++	const ControlInfoMap &sensorControls,
++	ControlInfoMap *ipaControls,
++	bool *ccmEnabled,
++	bool *lscEnabled)
++{
++	IPCMessage::Header _header = { static_cast<uint32_t>(_SoftIspCmd::Init), seq_++ };
++	IPCMessage _ipcInputBuf(_header);
++	IPCMessage _ipcOutputBuf;
++
++
++	std::vector<uint8_t> settingsBuf;
++	std::tie(settingsBuf, std::ignore) =
++		IPADataSerializer<libcamera::IPASettings>::serialize(settings);
++	std::vector<uint8_t> fdStatsBuf;
++	std::vector<SharedFD> fdStatsFds;
++	std::tie(fdStatsBuf, fdStatsFds) =
++		IPADataSerializer<libcamera::SharedFD>::serialize(fdStats);
++	std::vector<uint8_t> fdParamsBuf;
++	std::vector<SharedFD> fdParamsFds;
++	std::tie(fdParamsBuf, fdParamsFds) =
++		IPADataSerializer<libcamera::SharedFD>::serialize(fdParams);
++	std::vector<uint8_t> sensorInfoBuf;
++	std::tie(sensorInfoBuf, std::ignore) =
++		IPADataSerializer<libcamera::IPACameraSensorInfo>::serialize(sensorInfo);
++	std::vector<uint8_t> sensorControlsBuf;
++	std::tie(sensorControlsBuf, std::ignore) =
++		IPADataSerializer<libcamera::ControlInfoMap>::serialize(sensorControls, &controlSerializer_);
++	appendPOD<uint32_t>(_ipcInputBuf.data(), settingsBuf.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), fdStatsBuf.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), fdStatsFds.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), fdParamsBuf.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), fdParamsFds.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), sensorInfoBuf.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), sensorControlsBuf.size());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), settingsBuf.begin(), settingsBuf.end());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), fdStatsBuf.begin(), fdStatsBuf.end());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), fdParamsBuf.begin(), fdParamsBuf.end());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), sensorInfoBuf.begin(), sensorInfoBuf.end());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), sensorControlsBuf.begin(), sensorControlsBuf.end());
++	_ipcInputBuf.fds().insert(_ipcInputBuf.fds().end(), fdStatsFds.begin(), fdStatsFds.end());
++	_ipcInputBuf.fds().insert(_ipcInputBuf.fds().end(), fdParamsFds.begin(), fdParamsFds.end());
++
++
++	int _ret = ipc_->sendSync(_ipcInputBuf, &_ipcOutputBuf);
++	if (_ret < 0) {
++		LOG(IPAProxy, Error) << "Failed to call init: " << _ret;
++		return static_cast<int32_t>(_ret);
++	}
++
++	int32_t _retValue = IPADataSerializer<int32_t>::deserialize(_ipcOutputBuf.data(), 0);
++
++
++	[[maybe_unused]] const size_t ipaControlsBufSize = readPOD<uint32_t>(_ipcOutputBuf.data(), 4);
++	[[maybe_unused]] const size_t ccmEnabledBufSize = readPOD<uint32_t>(_ipcOutputBuf.data(), 8);
++	[[maybe_unused]] const size_t lscEnabledBufSize = readPOD<uint32_t>(_ipcOutputBuf.data(), 12);
++
++	const size_t ipaControlsStart = 16;
++	const size_t ccmEnabledStart = ipaControlsStart + ipaControlsBufSize;
++	const size_t lscEnabledStart = ccmEnabledStart + ccmEnabledBufSize;
++
++
++	if (ipaControls) {
++                *ipaControls =
++                IPADataSerializer<libcamera::ControlInfoMap>::deserialize(
++                	_ipcOutputBuf.data().cbegin() + ipaControlsStart,
++                	_ipcOutputBuf.data().cbegin() + ipaControlsStart + ipaControlsBufSize,
++                	&controlSerializer_);
++	}
++
++	if (ccmEnabled) {
++                *ccmEnabled =
++                IPADataSerializer<bool>::deserialize(
++                	_ipcOutputBuf.data().cbegin() + ccmEnabledStart,
++                	_ipcOutputBuf.data().cbegin() + ccmEnabledStart + ccmEnabledBufSize);
++	}
++
++	if (lscEnabled) {
++                *lscEnabled =
++                IPADataSerializer<bool>::deserialize(
++                	_ipcOutputBuf.data().cbegin() + lscEnabledStart,
++                	_ipcOutputBuf.data().cend());
++	}
++
++
++	return _retValue;
++
++}
++
++
++int32_t IPAProxySoftIspIsolated::start()
++{
++	IPCMessage::Header _header = { static_cast<uint32_t>(_SoftIspCmd::Start), seq_++ };
++	IPCMessage _ipcInputBuf(_header);
++	IPCMessage _ipcOutputBuf;
++
++
++
++
++	int _ret = ipc_->sendSync(_ipcInputBuf, &_ipcOutputBuf);
++	if (_ret < 0) {
++		LOG(IPAProxy, Error) << "Failed to call start: " << _ret;
++		return static_cast<int32_t>(_ret);
++	}
++
++	int32_t _retValue = IPADataSerializer<int32_t>::deserialize(_ipcOutputBuf.data(), 0);
++
++
++
++
++
++
++	return _retValue;
++
++}
++
++
++void IPAProxySoftIspIsolated::stop()
++{
++	IPCMessage::Header _header = { static_cast<uint32_t>(_SoftIspCmd::Stop), seq_++ };
++	IPCMessage _ipcInputBuf(_header);
++
++
++
++
++	int _ret = ipc_->sendSync(_ipcInputBuf);
++	if (_ret < 0) {
++		LOG(IPAProxy, Error) << "Failed to call stop: " << _ret;
++		return;
++	}
++}
++
++
++int32_t IPAProxySoftIspIsolated::configure(
++	const IPAConfigInfo &configInfo,
++	ControlInfoMap *ipaControls)
++{
++	controlSerializer_.reset();
++	IPCMessage::Header _header = { static_cast<uint32_t>(_SoftIspCmd::Configure), seq_++ };
++	IPCMessage _ipcInputBuf(_header);
++	IPCMessage _ipcOutputBuf;
++
++
++	std::vector<uint8_t> configInfoBuf;
++	std::tie(configInfoBuf, std::ignore) =
++		IPADataSerializer<ipa::softisp::IPAConfigInfo>::serialize(configInfo, &controlSerializer_);
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), configInfoBuf.begin(), configInfoBuf.end());
++
++
++	int _ret = ipc_->sendSync(_ipcInputBuf, &_ipcOutputBuf);
++	if (_ret < 0) {
++		LOG(IPAProxy, Error) << "Failed to call configure: " << _ret;
++		return static_cast<int32_t>(_ret);
++	}
++
++	int32_t _retValue = IPADataSerializer<int32_t>::deserialize(_ipcOutputBuf.data(), 0);
++
++
++
++	const size_t ipaControlsStart = 4;
++
++
++	if (ipaControls) {
++                *ipaControls =
++                IPADataSerializer<libcamera::ControlInfoMap>::deserialize(
++                	_ipcOutputBuf.data().cbegin() + ipaControlsStart,
++                	_ipcOutputBuf.data().cend(),
++                	&controlSerializer_);
++	}
++
++
++	return _retValue;
++
++}
++
++
++void IPAProxySoftIspIsolated::queueRequest(
++	const uint32_t frame,
++	const ControlList &sensorControls)
++{
++	IPCMessage::Header _header = { static_cast<uint32_t>(_SoftIspCmd::QueueRequest), seq_++ };
++	IPCMessage _ipcInputBuf(_header);
++
++
++	std::vector<uint8_t> frameBuf;
++	std::tie(frameBuf, std::ignore) =
++		IPADataSerializer<uint32_t>::serialize(frame);
++	std::vector<uint8_t> sensorControlsBuf;
++	std::tie(sensorControlsBuf, std::ignore) =
++		IPADataSerializer<libcamera::ControlList>::serialize(sensorControls, &controlSerializer_);
++	appendPOD<uint32_t>(_ipcInputBuf.data(), frameBuf.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), sensorControlsBuf.size());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), frameBuf.begin(), frameBuf.end());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), sensorControlsBuf.begin(), sensorControlsBuf.end());
++
++
++	int _ret = ipc_->sendAsync(_ipcInputBuf);
++	if (_ret < 0) {
++		LOG(IPAProxy, Error) << "Failed to call queueRequest: " << _ret;
++		return;
++	}
++}
++
++
++void IPAProxySoftIspIsolated::computeParams(
++	const uint32_t frame)
++{
++	IPCMessage::Header _header = { static_cast<uint32_t>(_SoftIspCmd::ComputeParams), seq_++ };
++	IPCMessage _ipcInputBuf(_header);
++
++
++	std::vector<uint8_t> frameBuf;
++	std::tie(frameBuf, std::ignore) =
++		IPADataSerializer<uint32_t>::serialize(frame);
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), frameBuf.begin(), frameBuf.end());
++
++
++	int _ret = ipc_->sendAsync(_ipcInputBuf);
++	if (_ret < 0) {
++		LOG(IPAProxy, Error) << "Failed to call computeParams: " << _ret;
++		return;
++	}
++}
++
++
++void IPAProxySoftIspIsolated::processStats(
++	const uint32_t frame,
++	const uint32_t bufferId,
++	const ControlList &sensorControls)
++{
++	IPCMessage::Header _header = { static_cast<uint32_t>(_SoftIspCmd::ProcessStats), seq_++ };
++	IPCMessage _ipcInputBuf(_header);
++
++
++	std::vector<uint8_t> frameBuf;
++	std::tie(frameBuf, std::ignore) =
++		IPADataSerializer<uint32_t>::serialize(frame);
++	std::vector<uint8_t> bufferIdBuf;
++	std::tie(bufferIdBuf, std::ignore) =
++		IPADataSerializer<uint32_t>::serialize(bufferId);
++	std::vector<uint8_t> sensorControlsBuf;
++	std::tie(sensorControlsBuf, std::ignore) =
++		IPADataSerializer<libcamera::ControlList>::serialize(sensorControls, &controlSerializer_);
++	appendPOD<uint32_t>(_ipcInputBuf.data(), frameBuf.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), bufferIdBuf.size());
++	appendPOD<uint32_t>(_ipcInputBuf.data(), sensorControlsBuf.size());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), frameBuf.begin(), frameBuf.end());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), bufferIdBuf.begin(), bufferIdBuf.end());
++	_ipcInputBuf.data().insert(_ipcInputBuf.data().end(), sensorControlsBuf.begin(), sensorControlsBuf.end());
++
++
++	int _ret = ipc_->sendAsync(_ipcInputBuf);
++	if (_ret < 0) {
++		LOG(IPAProxy, Error) << "Failed to call processStats: " << _ret;
++		return;
++	}
++}
++
++
++
++void IPAProxySoftIspIsolated::recvMessage(const IPCMessage &data)
++{
++	size_t dataSize = data.data().size();
++	_SoftIspEventCmd _cmd = static_cast<_SoftIspEventCmd>(data.header().cmd);
++
++	switch (_cmd) {
++	case _SoftIspEventCmd::SetSensorControls: {
++		setSensorControlsHandler(data.data().cbegin(), dataSize, data.fds());
++		break;
++	}
++	case _SoftIspEventCmd::ParamsComputed: {
++		paramsComputedHandler(data.data().cbegin(), dataSize, data.fds());
++		break;
++	}
++	case _SoftIspEventCmd::MetadataReady: {
++		metadataReadyHandler(data.data().cbegin(), dataSize, data.fds());
++		break;
++	}
++	default:
++		LOG(IPAProxy, Error) << "Unknown command " << static_cast<uint32_t>(_cmd);
++	}
++}
++
++
++void IPAProxySoftIspIsolated::setSensorControlsHandler(
++	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
++	[[maybe_unused]] size_t dataSize,
++	[[maybe_unused]] const std::vector<SharedFD> &fds)
++{
++
++
++	const size_t sensorControlsStart = 0;
++
++
++	ControlList sensorControls =
++        IPADataSerializer<libcamera::ControlList>::deserialize(
++        	data + sensorControlsStart,
++        	data + dataSize,
++        	&controlSerializer_);
++
++	setSensorControls.emit(sensorControls);
++}
++
++void IPAProxySoftIspIsolated::paramsComputedHandler(
++	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
++	[[maybe_unused]] size_t dataSize,
++	[[maybe_unused]] const std::vector<SharedFD> &fds)
++{
++
++
++	const size_t frameStart = 0;
++
++
++	uint32_t frame =
++        IPADataSerializer<uint32_t>::deserialize(
++        	data + frameStart,
++        	data + dataSize);
++
++	paramsComputed.emit(frame);
++}
++
++void IPAProxySoftIspIsolated::metadataReadyHandler(
++	[[maybe_unused]] std::vector<uint8_t>::const_iterator data,
++	[[maybe_unused]] size_t dataSize,
++	[[maybe_unused]] const std::vector<SharedFD> &fds)
++{
++
++	[[maybe_unused]] const size_t frameBufSize = readPOD<uint32_t>(data, 0, data + dataSize);
++	[[maybe_unused]] const size_t metadataBufSize = readPOD<uint32_t>(data, 4, data + dataSize);
++
++	const size_t frameStart = 8;
++	const size_t metadataStart = frameStart + frameBufSize;
++
++
++	uint32_t frame =
++        IPADataSerializer<uint32_t>::deserialize(
++        	data + frameStart,
++        	data + frameStart + frameBufSize);
++
++	ControlList metadata =
++        IPADataSerializer<libcamera::ControlList>::deserialize(
++        	data + metadataStart,
++        	data + metadataStart + metadataBufSize,
++        	&controlSerializer_);
++
++	metadataReady.emit(frame, metadata);
++}
++
++
++} /* namespace softisp */
++
++} /* namespace ipa */
++
++} /* namespace libcamera */
+\ No newline at end of file
+diff --git a/meson_generated/src/libcamera/version.cpp b/meson_generated/src/libcamera/version.cpp
+index 9e01a873..87621256 100644
+--- a/meson_generated/src/libcamera/version.cpp
++++ b/meson_generated/src/libcamera/version.cpp
+@@ -11,6 +11,6 @@
+ 
+ namespace libcamera {
+ 
+-const std::string CameraManager::version_("v0.8.0+6559-c4bdc4a1");
++const std::string CameraManager::version_("v0.8.0+6560-793e81e7-dirty (2026-12-06T01:12:32CET)");
+ 
+ } /* namespace libcamera */
+diff --git a/meson_generated/utils/codegen/ipc/libcamera_templates.zip b/meson_generated/utils/codegen/ipc/libcamera_templates.zip
+deleted file mode 100644
+index bae3f085b2db65d227c5284c26e1d6d440ecd86d..0000000000000000000000000000000000000000
+GIT binary patch
+literal 0
+HcmV?d00001
+
+literal 131676
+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
+zt*uDehw#N9Vr^66_g}nt`uR)T4ucANNO2yZg8%0A3%q1`PL2#@>E#X?c7e|?7KWn(
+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
+J|3{nh{{ye9>|X!?
+
+diff --git a/src/android/hal/provider/Android.bp b/src/android/hal/provider/Android.bp
+index ea376552..d5c8a866 100644
+--- a/src/android/hal/provider/Android.bp
++++ b/src/android/hal/provider/Android.bp
+@@ -85,15 +85,16 @@ apex {
+     ] + select(soong_config_variable("libcamera", "ipa"), {
+         "pisp": ["ipa_rpi_pisp"],
+         "vc4": ["ipa_rpi_vc4"],
++        "softisp": ["ipa_softisp"],
+         default: [],
+     }),
+     prebuilts: [
+         "android.hardware.camera.provider-V1-libcamera-service.rc",
+         "android.hardware.camera.provider-V1-libcamera-service.xml",
+-        "backend_default_config.json",
+     ] + select(soong_config_variable("libcamera", "ipa"), {
+         "pisp": ["libcamera-rpi-ipa_rpi_pisp_data"],
+         "vc4": ["libcamera-rpi-ipa_rpi_vc4_data"],
++        "softisp": ["libcamera-ipa_softisp_data"],
+         default: [],
+     }),
+ }
+diff --git a/src/ipa/softisp/data/Android.bp b/src/ipa/softisp/data/Android.bp
+new file mode 100644
+index 00000000..4b139600
+--- /dev/null
++++ b/src/ipa/softisp/data/Android.bp
+@@ -0,0 +1,11 @@
++//
++// SPDX-FileCopyrightText: The LineageOS Project
++// SPDX-License-Identifier: LGPL-2.1-or-later
++//
++
++prebuilt_etc {
++    name: "libcamera-ipa_softisp_data",
++    relative_install_path: "libcamera/ipa/softisp",
++    srcs: ["uncalibrated.yaml"],
++    installable: false,
++}
+diff --git a/subprojects/.wraplock b/subprojects/.wraplock
+new file mode 100644
+index 00000000..e69de29b
+-- 
+2.53.0
+

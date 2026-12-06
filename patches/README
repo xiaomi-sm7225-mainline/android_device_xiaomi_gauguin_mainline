@@ -9,6 +9,17 @@ external/libyaml/0001-Make-libyaml-visible-to-external-libcamera-upstream.patch
     libyaml is only visible to AOSP's external/libcamera; the camera HAL is
     built from external/libcamera-upstream.
 
+external/libcamera-upstream/ (on raspberry-vanilla android-17.0)
+    0001 OV8856 sensor properties and camera sensor helper.
+    0002 build the simple pipeline handler and the soft ISP for Android.
+    0003 allocate the HAL's internal buffers with the real libui.
+    0004 wrapper: close the output release fence, not the buffer handle
+         (Scudo double-free abort).
+    0005 produce the YUV/IMPLEMENTATION_DEFINED/JPEG streams in software
+         from the soft ISP's single RGB stream.
+    0006 configure the camera in the sensor's native orientation (else
+         the configuration is "adjusted" and rejected).
+
 hardware/interfaces/0001-audio-aidl-default-publish-the-primary-output-device.patch
     The example AIDL audio HAL publishes the selected primary output device
     (speaker/earpiece) in vendor.audio.primary.out_device; init switches the

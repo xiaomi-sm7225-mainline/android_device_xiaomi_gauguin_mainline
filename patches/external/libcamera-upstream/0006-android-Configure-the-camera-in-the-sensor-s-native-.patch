@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sun, 6 Dec 2026 13:02:21 +0100
+Subject: [PATCH 6/6] android: Configure the camera in the sensor's native
+ orientation
+
+Android rotates the image itself according to the reported sensor
+orientation. Requesting Rotate0 from a sensor mounted at 90 or 270
+degrees makes validate() adjust the orientation, which the HAL treats
+as an unsupported configuration. Request the mounting orientation, which
+needs no transform.
+
+Assisted-by: LLM - Claude Opus 5.5
+---
+ src/android/camera_device.cpp | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/src/android/camera_device.cpp b/src/android/camera_device.cpp
+index 1d74a57a..19e13ac2 100644
+--- a/src/android/camera_device.cpp
++++ b/src/android/camera_device.cpp
+@@ -23,6 +23,7 @@
+ #include <libcamera/fence.h>
+ #include <libcamera/formats.h>
+ #include <libcamera/geometry.h>
++#include <libcamera/orientation.h>
+ #include <libcamera/property_ids.h>
+ 
+ #include "system/graphics.h"
+@@ -547,6 +548,15 @@ int CameraDevice::configureStreams(camera3_stream_configuration_t *stream_list)
+ 		return -EINVAL;
+ 	}
+ 
++	/*
++	 * Android rotates the image itself from the sensor orientation: ask
++	 * for the native orientation, which needs no transform.
++	 */
++	const auto rotation = camera_->properties().get(properties::Rotation);
++	if (rotation)
++		config->orientation = orientationFromRotation(*rotation)
++					      .value_or(Orientation::Rotate0);
++
+ 	/*
+ 	 * Clear and remove any existing configuration from previous calls, and
+ 	 * ensure the required entries are available without further
+-- 
+2.53.0
+
