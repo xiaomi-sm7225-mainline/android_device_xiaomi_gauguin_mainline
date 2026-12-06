@@ -419,6 +419,9 @@ PRODUCT_VENDOR_PROPERTIES += \
 # Codec2: use the AIDL software codec service (media.swcodec) instead of the
 # default HIDL selection, as Cuttlefish.
 PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl
+# There is no OMX or vendor Codec2 store to create persistent input
+# surfaces (CameraX video recording); create them in-process, as Cuttlefish.
+PRODUCT_VENDOR_PROPERTIES += debug.stagefright.c2inputsurface=-1
 
 # ADSP: hexagonrpcd serves the sensor PD (and root PD) the files it reads over
 # fastrpc. Without it the sensor PD's watchdog crashes the whole ADSP 40 s
