@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sun, 6 Dec 2026 22:50:11 +0100
+Subject: [PATCH] android: Map JPEG buffers as a byte array
+
+The JPEG destination buffer was described with the capture format,
+which is XBGR8888 with the RGB-only pipeline: the plane was four times
+the size of the buffer, which is ANDROID_JPEG_MAX_SIZE bytes. Describe
+it as an array of that many bytes.
+
+Assisted-by: LLM - Claude Opus 5.5
+---
+ src/android/camera_stream.cpp | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/src/android/camera_stream.cpp b/src/android/camera_stream.cpp
+index 9da5ca47..d66d549a 100644
+--- a/src/android/camera_stream.cpp
++++ b/src/android/camera_stream.cpp
+@@ -217,11 +217,19 @@ int CameraStream::process(Camera3RequestDescriptor::StreamBuffer *streamBuffer)
+ 		streamBuffer->fence.reset();
+ 	}
+ 
+-	const StreamConfiguration &output =
+-		camera3Stream_->format == HAL_PIXEL_FORMAT_BLOB ? configuration() : output_;
+-	streamBuffer->dstBuffer = std::make_unique<CameraBuffer>(
+-		*streamBuffer->camera3Buffer, output.pixelFormat, output.size,
+-		PROT_READ | PROT_WRITE);
++	/*
++	 * A JPEG buffer is a byte array of the size given by
++	 * ANDROID_JPEG_MAX_SIZE, not an image of the capture format.
++	 */
++	if (camera3Stream_->format == HAL_PIXEL_FORMAT_BLOB)
++		streamBuffer->dstBuffer = std::make_unique<CameraBuffer>(
++			*streamBuffer->camera3Buffer, formats::R8,
++			Size(cameraDevice_->maxJpegBufferSize(), 1),
++			PROT_READ | PROT_WRITE);
++	else
++		streamBuffer->dstBuffer = std::make_unique<CameraBuffer>(
++			*streamBuffer->camera3Buffer, output_.pixelFormat,
++			output_.size, PROT_READ | PROT_WRITE);
+ 	if (!streamBuffer->dstBuffer->isValid()) {
+ 		LOG(HAL, Error) << "Failed to create destination buffer";
+ 		return -EINVAL;
+-- 
+2.53.0
+
