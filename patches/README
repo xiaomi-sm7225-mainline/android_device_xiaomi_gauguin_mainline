@@ -5,6 +5,10 @@ external/tinyalsa_new/0001-pcm-use-the-refined-hw-params-...patch
     Thresholds/buffer size from the refined hw params. Without it the q6asm
     period rounding makes ALSA report false xruns: choppy speaker audio.
 
+external/libyaml/0001-Make-libyaml-visible-to-external-libcamera-upstream.patch
+    libyaml is only visible to AOSP's external/libcamera; the camera HAL is
+    built from external/libcamera-upstream.
+
 hardware/interfaces/0001-audio-aidl-default-publish-the-primary-output-device.patch
     The example AIDL audio HAL publishes the selected primary output device
     (speaker/earpiece) in vendor.audio.primary.out_device; init switches the

@@ -1,0 +1,2 @@
+# libcamera provider: allocates the HAL's internal buffers through libui
+hal_client_domain(hal_camera_default, hal_graphics_allocator)

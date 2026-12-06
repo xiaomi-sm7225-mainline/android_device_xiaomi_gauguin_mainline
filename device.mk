@@ -91,6 +91,17 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.vulkan.version-1_1.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.vulkan.version.xml \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml
 
+# Camera: upstream libcamera (simple pipeline, CPU soft ISP) on CAMSS, as the
+# AIDL provider APEX from external/libcamera-upstream. Only the ultrawide
+# OV8856 has a mainline sensor driver; it is reported as the back camera.
+PRODUCT_PACKAGES += \
+    com.android.hardware.camera.libcamera
+
+$(call soong_config_set,libcamera,ipa,softisp)
+
+PRODUCT_COPY_FILES += \
+    frameworks/native/data/etc/android.hardware.camera.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.camera.xml
+
 # Generic / software HALs
 PRODUCT_PACKAGES += \
     android.hardware.health-service.gauguin \

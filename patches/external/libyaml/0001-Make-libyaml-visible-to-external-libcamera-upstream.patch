@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sun, 6 Dec 2026 01:14:55 +0100
+Subject: [PATCH] Make libyaml visible to external/libcamera-upstream
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: If81df2ec918be0b041b4aa878a52a863551ea2e4
+---
+ Android.bp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/Android.bp b/Android.bp
+index 71c291d..88bbe4e 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -1,6 +1,9 @@
+ cc_library_static {
+     name: "libyaml",
+-    visibility: ["//external/libcamera"],
++    visibility: [
++        "//external/libcamera",
++        "//external/libcamera-upstream",
++    ],
+ 
+     export_include_dirs: [
+         "include",
+-- 
+2.53.0
+
