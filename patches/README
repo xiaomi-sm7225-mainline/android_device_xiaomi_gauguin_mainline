@@ -21,6 +21,9 @@ external/libcamera-upstream/ (on raspberry-vanilla android-17.0)
          the configuration is "adjusted" and rejected).
     0007 align the 1/2 and 1/4 derived sizes (1636x1232 -> 1632x1232) so
          they come from the binned sensor mode instead of the 8 MP one.
+    0008-0010 keep the buffer mappings of the soft ISP and the YUV
+         post-processor across frames instead of mapping (and faulting in)
+         8 MP buffers on every frame.
 
 frameworks/av/0001-codec2-Vectorize-the-RGB-to-YUV-conversion-of-interl.patch
     The software encoders convert RGB input surfaces (CameraX video) with a

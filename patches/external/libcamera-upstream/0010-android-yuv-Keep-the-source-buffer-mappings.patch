@@ -1,0 +1,81 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sun, 6 Dec 2026 19:21:05 +0100
+Subject: [PATCH 10/10] android: yuv: Keep the source buffer mappings
+
+Map each source buffer once instead of on every frame.
+
+Assisted-by: LLM - Claude Opus 5.5
+---
+ src/android/yuv/post_processor_yuv.cpp | 15 +++++++--------
+ src/android/yuv/post_processor_yuv.h   |  5 +++++
+ 2 files changed, 12 insertions(+), 8 deletions(-)
+
+diff --git a/src/android/yuv/post_processor_yuv.cpp b/src/android/yuv/post_processor_yuv.cpp
+index 263f524a..6847d841 100644
+--- a/src/android/yuv/post_processor_yuv.cpp
++++ b/src/android/yuv/post_processor_yuv.cpp
+@@ -90,16 +90,16 @@ void PostProcessorYuv::process(Camera3RequestDescriptor::StreamBuffer *streamBuf
+ 		return;
+ 	}
+ 
+-	const MappedFrameBuffer sourceMapped(&source, MappedFrameBuffer::MapFlag::Read);
+-	if (!sourceMapped.isValid()) {
++	const MappedFrameBuffer *sourceMapped = sourceMaps_.map(&source);
++	if (!sourceMapped) {
+ 		LOG(YUV, Error) << "Failed to mmap camera frame buffer";
+ 		processComplete.emit(streamBuffer, PostProcessor::Status::Error);
+ 		return;
+ 	}
+ 
+-	int ret = libyuv::NV12Scale(sourceMapped.planes()[0].data(),
++	int ret = libyuv::NV12Scale(sourceMapped->planes()[0].data(),
+ 				    sourceStride_[0],
+-				    sourceMapped.planes()[1].data(),
++				    sourceMapped->planes()[1].data(),
+ 				    sourceStride_[1],
+ 				    sourceSize_.width, sourceSize_.height,
+ 				    destination->plane(0).data(),
+@@ -124,15 +124,14 @@ void PostProcessorYuv::process(Camera3RequestDescriptor::StreamBuffer *streamBuf
+  */
+ void PostProcessorYuv::processRgb(Camera3RequestDescriptor::StreamBuffer *streamBuffer)
+ {
+-	const MappedFrameBuffer source(streamBuffer->srcBuffer,
+-				       MappedFrameBuffer::MapFlag::Read);
+-	if (!source.isValid()) {
++	const MappedFrameBuffer *source = sourceMaps_.map(streamBuffer->srcBuffer);
++	if (!source) {
+ 		LOG(YUV, Error) << "Failed to mmap camera frame buffer";
+ 		processComplete.emit(streamBuffer, PostProcessor::Status::Error);
+ 		return;
+ 	}
+ 
+-	const uint8_t *rgb = source.planes()[0].data() + sourceOffset_;
++	const uint8_t *rgb = source->planes()[0].data() + sourceOffset_;
+ 	int rgbStride = sourceStride_[0];
+ 	const int width = destinationSize_.width;
+ 	const int height = destinationSize_.height;
+diff --git a/src/android/yuv/post_processor_yuv.h b/src/android/yuv/post_processor_yuv.h
+index d090fb82..e821f80e 100644
+--- a/src/android/yuv/post_processor_yuv.h
++++ b/src/android/yuv/post_processor_yuv.h
+@@ -13,6 +13,8 @@
+ 
+ #include <libcamera/geometry.h>
+ 
++#include "libcamera/internal/mapped_framebuffer.h"
++
+ class PostProcessorYuv : public PostProcessor
+ {
+ public:
+@@ -39,4 +41,7 @@ private:
+ 	bool rgbSource_ = false;
+ 	unsigned int sourceOffset_ = 0;
+ 	std::vector<uint8_t> scaled_;
++	libcamera::MappedFrameBufferCache sourceMaps_{
++		libcamera::MappedFrameBuffer::MapFlag::Read, 16
++	};
+ };
+-- 
+2.53.0
+
