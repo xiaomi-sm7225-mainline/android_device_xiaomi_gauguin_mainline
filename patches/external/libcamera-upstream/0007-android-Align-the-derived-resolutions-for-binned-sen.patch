@@ -1,0 +1,44 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sun, 6 Dec 2026 18:37:19 +0100
+Subject: [PATCH 7/7] android: Align the derived resolutions for binned sensor
+ modes
+
+Half of the maximum processed size is a few pixels larger than what the
+software ISP can output from a 2x2 binned mode (3272x2464 / 2 = 1636x1232,
+against 1632x1232 from 1640x1232), so a stream of that size forces the
+full resolution sensor mode, four times the debayering work plus a
+downscale. Align the derived sizes down to 8x2 pixels.
+
+Assisted-by: LLM - Claude Opus 5.5
+---
+ src/android/camera_capabilities.cpp | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/src/android/camera_capabilities.cpp b/src/android/camera_capabilities.cpp
+index 2245bb12..e18d4160 100644
+--- a/src/android/camera_capabilities.cpp
++++ b/src/android/camera_capabilities.cpp
+@@ -523,12 +523,17 @@ int CameraCapabilities::initializeStreamConfigurations()
+ 	/*
+ 	 * The Camera3 specification suggests adding 1/2 and 1/4 of the maximum
+ 	 * resolution.
++	 *
++	 * Align them down so that binned sensor modes can produce them: the
++	 * software ISP output is a few pixels smaller than its input, and
++	 * half of the maximum size is otherwise too large for the 2x2 binned
++	 * mode, which forces the full resolution mode.
+ 	 */
+ 	for (unsigned int divider = 2;; divider <<= 1) {
+-		Size derivedSize{
++		Size derivedSize = Size{
+ 			maxRes.width / divider,
+ 			maxRes.height / divider,
+-		};
++		}.alignedDownTo(8, 2);
+ 
+ 		if (derivedSize.width < 320 ||
+ 		    derivedSize.height < 240)
+-- 
+2.53.0
+

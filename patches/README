@@ -19,6 +19,13 @@ external/libcamera-upstream/ (on raspberry-vanilla android-17.0)
          from the soft ISP's single RGB stream.
     0006 configure the camera in the sensor's native orientation (else
          the configuration is "adjusted" and rejected).
+    0007 align the 1/2 and 1/4 derived sizes (1636x1232 -> 1632x1232) so
+         they come from the binned sensor mode instead of the 8 MP one.
+
+frameworks/av/0001-codec2-Vectorize-the-RGB-to-YUV-conversion-of-interl.patch
+    The software encoders convert RGB input surfaces (CameraX video) with a
+    per-pixel loop; without it 720p recording runs at ~11 fps. Bit-identical
+    output.
 
 hardware/interfaces/0001-audio-aidl-default-publish-the-primary-output-device.patch
     The example AIDL audio HAL publishes the selected primary output device
