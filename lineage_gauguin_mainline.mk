@@ -15,9 +15,6 @@
 TARGET_SCREEN_WIDTH := 1080
 TARGET_SCREEN_HEIGHT := 2400
 
-# No camera support on the mainline kernel (out of scope): skip Aperture
-PRODUCT_NO_CAMERA := true
-
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 $(call inherit-product, device/xiaomi/gauguin_mainline/device.mk)

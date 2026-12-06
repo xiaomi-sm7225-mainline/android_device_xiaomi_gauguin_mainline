@@ -1,0 +1,12 @@
+#
+# SPDX-FileCopyrightText: The LineageOS Project
+# SPDX-License-Identifier: Apache-2.0
+#
+
+# libcamera Android HAL: mandatory for internal cameras. The kernel also
+# reports location and rotation; the rotation here is Android's sensor
+# orientation.
+cameras:
+  "/base/soc@0/cci@ac4b000/i2c-bus@0/camera@10":
+    location: back
+    rotation: 90
