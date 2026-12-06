@@ -1,0 +1,104 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Sun, 6 Dec 2026 22:57:47 +0100
+Subject: [PATCH] android: Number the internal cameras in a stable order
+
+The cameras present at startup are added in the order the pipeline
+handler finds them, which follows the probe order of the sensor
+drivers and changes between boots. Once the camera manager has started,
+and before the IDs are reported, number the internal cameras back
+facing first and then by libcamera camera ID, so that camera 0 is the
+main back camera.
+
+Assisted-by: LLM - Claude Opus 5.5
+---
+ src/android/camera_device.h        |  1 +
+ src/android/camera_hal_manager.cpp | 37 ++++++++++++++++++++++++++++++
+ src/android/camera_hal_manager.h   |  1 +
+ 3 files changed, 39 insertions(+)
+
+diff --git a/src/android/camera_device.h b/src/android/camera_device.h
+index 194ca303..5978ef1f 100644
+--- a/src/android/camera_device.h
++++ b/src/android/camera_device.h
+@@ -49,6 +49,7 @@ public:
+ 	void flush();
+ 
+ 	unsigned int id() const { return id_; }
++	void setId(unsigned int id) { id_ = id; }
+ 	camera3_device_t *camera3Device() { return &camera3Device_; }
+ 	const CameraCapabilities *capabilities() const { return &capabilities_; }
+ 	const std::shared_ptr<libcamera::Camera> &camera() const { return camera_; }
+diff --git a/src/android/camera_hal_manager.cpp b/src/android/camera_hal_manager.cpp
+index 03d1710b..9222b50f 100644
+--- a/src/android/camera_hal_manager.cpp
++++ b/src/android/camera_hal_manager.cpp
+@@ -7,6 +7,8 @@
+ 
+ #include "camera_hal_manager.h"
+ 
++#include <algorithm>
++
+ #include <libcamera/base/log.h>
+ 
+ #include <libcamera/camera.h>
+@@ -69,9 +71,44 @@ int CameraHalManager::init()
+ 		return ret;
+ 	}
+ 
++	sortInternalCameras();
++
+ 	return 0;
+ }
+ 
++/*
++ * The cameras present at startup are added in the order the pipeline
++ * handlers find them, which can depend on the order in which the sensor
++ * drivers probed. Number the internal ones in a stable order instead, back
++ * cameras first and then by libcamera camera ID, as applications expect
++ * camera 0 to be the main back camera. This runs before the callbacks are
++ * set, so no ID has been reported yet.
++ */
++void CameraHalManager::sortInternalCameras()
++{
++	MutexLocker locker(mutex_);
++
++	std::vector<CameraDevice *> internal;
++	for (const auto &camera : cameras_) {
++		if (camera->id() < firstExternalCameraId_)
++			internal.push_back(camera.get());
++	}
++
++	std::sort(internal.begin(), internal.end(),
++		  [](const CameraDevice *a, const CameraDevice *b) {
++			  bool aBack = a->facing() == CAMERA_FACING_BACK;
++			  bool bBack = b->facing() == CAMERA_FACING_BACK;
++			  if (aBack != bBack)
++				  return aBack;
++			  return a->camera()->id() < b->camera()->id();
++		  });
++
++	for (unsigned int i = 0; i < internal.size(); ++i) {
++		internal[i]->setId(i);
++		cameraIdsMap_[internal[i]->camera()->id()] = i;
++	}
++}
++
+ std::tuple<CameraDevice *, int>
+ CameraHalManager::open(unsigned int id, const hw_module_t *hardwareModule)
+ {
+diff --git a/src/android/camera_hal_manager.h b/src/android/camera_hal_manager.h
+index e2d4eacb..061a0ea3 100644
+--- a/src/android/camera_hal_manager.h
++++ b/src/android/camera_hal_manager.h
+@@ -51,6 +51,7 @@ private:
+ 	void cameraAdded(std::shared_ptr<libcamera::Camera> cam);
+ 	void cameraRemoved(std::shared_ptr<libcamera::Camera> cam);
+ 
++	void sortInternalCameras();
+ 	CameraDevice *cameraDeviceFromHalId(unsigned int id) LIBCAMERA_TSA_REQUIRES(mutex_);
+ 
+ 	std::unique_ptr<libcamera::CameraManager> cameraManager_;
+-- 
+2.53.0
+

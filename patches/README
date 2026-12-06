@@ -26,6 +26,7 @@ external/libcamera-upstream/ (on raspberry-vanilla android-17.0)
          8 MP buffers on every frame.
     0011 OV16A1Q (front camera) sensor properties and camera sensor helper.
     0012 map the JPEG buffer as ANDROID_JPEG_MAX_SIZE bytes, not as an RGB image.
+    0013 number the internal cameras back first, independent of the probe order.
 
 frameworks/av/0001-codec2-Vectorize-the-RGB-to-YUV-conversion-of-interl.patch
     The software encoders convert RGB input surfaces (CameraX video) with a
