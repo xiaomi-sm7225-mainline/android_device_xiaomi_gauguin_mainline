@@ -24,6 +24,7 @@ external/libcamera-upstream/ (on raspberry-vanilla android-17.0)
     0008-0010 keep the buffer mappings of the soft ISP and the YUV
          post-processor across frames instead of mapping (and faulting in)
          8 MP buffers on every frame.
+    0011 OV16A1Q (front camera) sensor properties and camera sensor helper.
 
 frameworks/av/0001-codec2-Vectorize-the-RGB-to-YUV-conversion-of-interl.patch
     The software encoders convert RGB input surfaces (CameraX video) with a

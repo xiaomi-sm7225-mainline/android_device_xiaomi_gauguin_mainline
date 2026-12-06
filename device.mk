@@ -92,8 +92,8 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.touchscreen.multitouch.jazzhand.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.touchscreen.multitouch.jazzhand.xml
 
 # Camera: upstream libcamera (simple pipeline, CPU soft ISP) on CAMSS, as the
-# AIDL provider APEX from external/libcamera-upstream. Only the ultrawide
-# OV8856 has a mainline sensor driver; it is reported as the back camera.
+# AIDL provider APEX from external/libcamera-upstream. The ultrawide OV8856
+# is reported as the back camera and the OV16A1Q (2x2 binned) as the front one.
 PRODUCT_PACKAGES += \
     com.android.hardware.camera.libcamera
 

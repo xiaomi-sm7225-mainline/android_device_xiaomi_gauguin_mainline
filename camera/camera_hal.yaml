@@ -10,3 +10,6 @@ cameras:
   "/base/soc@0/cci@ac4b000/i2c-bus@0/camera@10":
     location: back
     rotation: 90
+  "/base/soc@0/cci@ac4b000/i2c-bus@0/camera@36":
+    location: front
+    rotation: 270
