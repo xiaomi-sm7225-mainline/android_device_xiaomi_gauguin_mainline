@@ -296,6 +296,8 @@ PRODUCT_PACKAGES += com.android.hardware.audio
 PRODUCT_PACKAGES += voicehold
 # Ultrasound proximity engine streams (init.gauguin.rc)
 PRODUCT_PACKAGES += us-proximity
+# Screen off at the ear during earpiece calls (no proximity sensor)
+PRODUCT_PACKAGES += GauguinCallScreen
 $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
 
 # The msm KMS device is card1 (card0, the boot simpledrm, is gone once msm
