@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 19:38:41 +0100
+Subject: [PATCH] pipeline: simple: Complete unprocessed outputs with the
+ capture status
+
+When a captured buffer fails or is cancelled while the converter or
+software ISP is in use, the outputs of the oldest queued request are
+completed without being written to, keeping the status of their
+previous use. Stopping the camera therefore completed the last requests
+as successful but without a sensor timestamp, and the Android HAL sent
+shutter notifications with a timestamp of 0. The camera service waited
+for real shutters and timed out after 5 seconds on every close.
+
+Give the outputs the status of the captured buffer.
+
+Assisted-by: LLM - Claude Opus 5.5
+---
+ src/libcamera/pipeline/simple/simple.cpp | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/src/libcamera/pipeline/simple/simple.cpp b/src/libcamera/pipeline/simple/simple.cpp
+index 35e06649..87e687cf 100644
+--- a/src/libcamera/pipeline/simple/simple.cpp
++++ b/src/libcamera/pipeline/simple/simple.cpp
+@@ -41,6 +41,7 @@
+ #include "libcamera/internal/delayed_controls.h"
+ #include "libcamera/internal/device_enumerator.h"
+ #include "libcamera/internal/formats.h"
++#include "libcamera/internal/framebuffer.h"
+ #include "libcamera/internal/global_configuration.h"
+ #include "libcamera/internal/media_device.h"
+ #include "libcamera/internal/pipeline_handler.h"
+@@ -910,9 +911,12 @@ void SimpleCameraData::imageBufferReady(FrameBuffer *buffer)
+ 		if (conversionQueue_.empty())
+ 			return;
+ 
++		/* The outputs were not written to, report the capture status. */
+ 		const RequestOutputs &outputs = conversionQueue_.front();
+-		for (auto &[stream, buf] : outputs.outputs)
++		for (auto &[stream, buf] : outputs.outputs) {
++			buf->_d()->metadata().status = buffer->metadata().status;
+ 			pipe->completeBuffer(outputs.request, buf);
++		}
+ 		SimpleFrameInfo *info = frameInfo_.find(outputs.request->sequence());
+ 		if (info)
+ 			info->metadataRequired = false;
+-- 
+2.53.0
+
