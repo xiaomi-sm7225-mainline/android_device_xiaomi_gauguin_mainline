@@ -1,0 +1,76 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 18:23:39 +0100
+Subject: [PATCH 10/12] V4L2Decoder: Allocate output buffers as wide as the
+ driver's stride
+
+Output buffers were allocated for the coded width, so their stride
+came from gralloc. Venus needs a stride that is a multiple of 256
+bytes for MPEG-2, wider than the coded width at e.g. 1920, and rejects
+the smaller buffers on QBUF. Allocate the buffers at least as wide as
+the bytesperline the driver reports. The visible rectangle is unchanged.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: I3f633382d78f9bcdd5a31e628060fad1d47474d1
+---
+ v4l2/V4L2Decoder.cpp                        | 15 ++++++++++++---
+ v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h |  2 ++
+ 2 files changed, 14 insertions(+), 3 deletions(-)
+
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 7506935..efe62c6 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -247,7 +247,7 @@ bool V4L2Decoder::setupInitialOutput() {
+     }
+ 
+     mInitialEosBuffer =
+-            new GraphicBuffer(mCodedSize.getWidth(), mCodedSize.getHeight(),
++            new GraphicBuffer(mAllocSize.getWidth(), mAllocSize.getHeight(),
+                               static_cast<PixelFormat>(HalPixelFormat::YCBCR_420_888),
+                               GraphicBuffer::USAGE_HW_VIDEO_ENCODER, "V4L2DecodeComponent");
+ 
+@@ -323,6 +323,15 @@ bool V4L2Decoder::startOutputQueue(size_t minOutputBuffersCount, enum v4l2_memor
+     mCodedSize.set(adjustedFormat->fmt.pix_mp.width, adjustedFormat->fmt.pix_mp.height);
+     mVisibleRect = getVisibleRect(mCodedSize);
+ 
++    // The driver may need a stride wider than the coded width (venus MPEG-2 needs a multiple of
++    // 256 bytes), so allocate the buffers wide enough for it.
++    const uint32_t bytesPerPixel =
++            adjustedFormat->fmt.pix_mp.pixelformat == V4L2_PIX_FMT_P010 ? 2 : 1;
++    const int32_t strideWidth =
++            adjustedFormat->fmt.pix_mp.plane_fmt[0].bytesperline / bytesPerPixel;
++    mAllocSize = mCodedSize;
++    if (strideWidth > mAllocSize.width) mAllocSize.width = strideWidth;
++
+     ALOGI("Need %zu output buffers. coded size: %s, visible rect: %s", *numOutputBuffers,
+           toString(mCodedSize).c_str(), toString(mVisibleRect).c_str());
+     if (isEmpty(mCodedSize)) {
+@@ -771,9 +780,9 @@ bool V4L2Decoder::changeResolution() {
+                                           ? HalPixelFormat::YCBCR_P010
+                                           : HalPixelFormat::YCBCR_420_888;
+     mVideoFramePool =
+-            mGetPoolCb.Run(mCodedSize, outputFormat, mOutputQueue->allocatedBuffersCount());
++            mGetPoolCb.Run(mAllocSize, outputFormat, mOutputQueue->allocatedBuffersCount());
+     if (!mVideoFramePool) {
+-        ALOGE("Failed to get block pool with size: %s", toString(mCodedSize).c_str());
++        ALOGE("Failed to get block pool with size: %s", toString(mAllocSize).c_str());
+         return false;
+     }
+ 
+diff --git a/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h b/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
+index 2426a3a..5f64f6f 100644
+--- a/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
++++ b/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
+@@ -141,6 +141,8 @@ private:
+     ErrorCB mErrorCb;
+ 
+     ui::Size mCodedSize;
++    // Size of the output buffers, at least as wide as the stride the driver needs.
++    ui::Size mAllocSize;
+     Rect mVisibleRect;
+ 
+     // Currently enqueued frame at the deocder device, mapped using V4L2 buffer ID.
+-- 
+2.53.0
+

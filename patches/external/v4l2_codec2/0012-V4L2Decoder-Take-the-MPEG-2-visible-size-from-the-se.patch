@@ -1,0 +1,92 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 18:23:57 +0100
+Subject: [PATCH 12/12] V4L2Decoder: Take the MPEG-2 visible size from the
+ sequence header
+
+Venus does not report a crop rectangle for MPEG-2, only the coded size
+rounded up to 32 lines, so 1080p showed as 1088 lines and 720p as 736.
+Remember the picture size from the sequence header and use it when the
+driver's rectangle is just that size plus macroblock padding.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: Ib51b72ebcff9241268d09b010f47df23343f22da
+---
+ v4l2/V4L2Decoder.cpp                        | 33 +++++++++++++++++++++
+ v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h |  2 ++
+ 2 files changed, 35 insertions(+)
+
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 47c797f..52baa35 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -31,6 +31,24 @@ namespace {
+ // Extra buffers for transmitting in the whole video pipeline.
+ constexpr size_t kNumExtraOutputBuffers = 4;
+ 
++// Returns the picture size of an MPEG-2 sequence header before the first picture in |input|.
++std::optional<ui::Size> parseMpeg2SequenceSize(const C2ConstLinearBlock& input) {
++    C2ReadView view = input.map().get();
++    if (view.error() != C2_OK) return std::nullopt;
++    const uint8_t* pos = view.data();
++    const size_t size = view.capacity();
++    for (size_t i = 0; i + 6 < size; i++) {
++        if (pos[i] != 0 || pos[i + 1] != 0 || pos[i + 2] != 1) continue;
++        if (pos[i + 3] == 0x00) break;
++        if (pos[i + 3] != 0xb3) continue;
++        const int32_t width = (pos[i + 4] << 4) | (pos[i + 5] >> 4);
++        const int32_t height = ((pos[i + 5] & 0xf) << 8) | pos[i + 6];
++        if (width == 0 || height == 0) return std::nullopt;
++        return ui::Size(width, height);
++    }
++    return std::nullopt;
++}
++
+ bool waitForDRC(const C2ConstLinearBlock& input, std::optional<VideoCodec> codec) {
+     C2ReadView view = input.map().get();
+     const uint8_t* pos = view.data();
+@@ -393,6 +411,11 @@ void V4L2Decoder::decode(std::unique_ptr<ConstBitstreamBuffer> buffer, DecodeCB
+     if (!mIsSecure && mInitialEosBuffer && !mPendingDRC)
+         mPendingDRC = waitForDRC(buffer->dmabuf, mCodec);
+ 
++    if (!mIsSecure && mCodec == VideoCodec::MPEG2) {
++        std::optional<ui::Size> size = parseMpeg2SequenceSize(buffer->dmabuf);
++        if (size) mMpeg2SequenceSize = size;
++    }
++
+     mDecodeRequests.push(DecodeRequest(std::move(buffer), std::move(decodeCb)));
+     pumpDecodeRequest();
+ }
+@@ -1008,6 +1031,16 @@ Rect V4L2Decoder::getVisibleRect(const ui::Size& codedSize) {
+         return Rect(codedSize.width, codedSize.height);
+     }
+ 
++    // Some drivers (venus) report the MPEG-2 coded size padded to whole macroblock rows instead of
++    // the picture size. Use the size from the sequence header if the rectangle is just that padded.
++    if (mCodec == VideoCodec::MPEG2 && mMpeg2SequenceSize && rect.left == 0 && rect.top == 0) {
++        const ui::Size& picture = *mMpeg2SequenceSize;
++        if (picture.width <= rect.width() && picture.height <= rect.height() &&
++            rect.width() - picture.width < 16 && rect.height() - picture.height < 32) {
++            rect = Rect(picture.width, picture.height);
++        }
++    }
++
+     return rect;
+ }
+ 
+diff --git a/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h b/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
+index 5f64f6f..7d053d3 100644
+--- a/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
++++ b/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
+@@ -125,6 +125,8 @@ private:
+     // for pending DRC).
+     bool mIsSecure;
+     VideoCodec mCodec;
++    // Picture size from the last MPEG-2 sequence header.
++    std::optional<ui::Size> mMpeg2SequenceSize;
+ 
+     // Tracks the last DMA buffer ID which was used for a given V4L2 input
+     // buffer ID. Used to try to avoid re-importing buffers.
+-- 
+2.53.0
+
