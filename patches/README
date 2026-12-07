@@ -83,6 +83,9 @@ hardware/interfaces/0008-audio-aidl-default-use-a-20-ms-nominal-latency-in-th.pa
 hardware/interfaces/0009-audio-aidl-default-do-not-throttle-the-ALSA-capture-.patch
     Without it capture runs at ~87 % of real time: silence inserted every
     ~170 ms and the capture PCM overruns and restarts every ~6 s.
+hardware/interfaces/0010-audio-aidl-default-keep-the-primary-output-ahead-of-.patch
+    Without it the ALSA buffer holds only 16-37 ms and short sounds started
+    while the UI is busy (sound picker, notifications) play rough.
 
 hardware/lineage/interfaces/0001-health-Read-enumerated-sysfs-values-in-charging-cont.patch
     The charging control path is charge_behaviour, which reads back as

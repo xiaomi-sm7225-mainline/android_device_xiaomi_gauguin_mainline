@@ -1,0 +1,133 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 21:28:48 +0100
+Subject: [PATCH 10/10] audio: aidl: default: keep the primary output ahead of
+ the device
+
+The primary stream paced its writes to real time, so the ALSA buffer
+(80 ms) held only 16-37 ms. q6asm-dai sends the DSP the next period
+as soon as the previous one is done, written or not: a writer stall
+over ~16 ms, as when a sound starts while the UI is busy, played stale
+periods and the stream sounded rough. When the writer fell behind, the
+emulator workaround also dropped the next buffer.
+
+Pace the output 50 ms ahead of the device, restart the pacing instead
+of dropping a buffer when behind real time, and give the output pipe
+room for two buffers.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: Ib8bd3bd481bfea22f36bf86e3759a8bb49b8341c
+---
+ .../aidl/default/alsa/StreamAlsaMonoPipe.cpp  |  2 +-
+ .../include/core-impl/StreamAlsaMonoPipe.h    |  3 ++
+ .../default/include/core-impl/StreamPrimary.h |  3 +-
+ audio/aidl/default/primary/StreamPrimary.cpp  | 30 ++++++++-----------
+ 4 files changed, 19 insertions(+), 19 deletions(-)
+
+diff --git a/audio/aidl/default/alsa/StreamAlsaMonoPipe.cpp b/audio/aidl/default/alsa/StreamAlsaMonoPipe.cpp
+index 83434d1b8b..0ffa3c4772 100644
+--- a/audio/aidl/default/alsa/StreamAlsaMonoPipe.cpp
++++ b/audio/aidl/default/alsa/StreamAlsaMonoPipe.cpp
+@@ -43,7 +43,7 @@ StreamAlsaMonoPipe::~StreamAlsaMonoPipe() {
+ ::android::sp<::android::MonoPipe> StreamAlsaMonoPipe::makeSink(bool writeCanBlock) {
+     const ::android::NBAIO_Format format = getPipeFormat();
+     // The input thread is paced by the ALSA read; slack instead of throttling.
+-    const size_t frames = mIsInput ? mBufferSizeFrames * kInputPipeBuffers : mBufferSizeFrames;
++    const size_t frames = mBufferSizeFrames * (mIsInput ? kInputPipeBuffers : kOutputPipeBuffers);
+     auto sink = ::android::sp<::android::MonoPipe>::make(frames, format, writeCanBlock);
+     const ::android::NBAIO_Format offers[1] = {format};
+     size_t numCounterOffers = 0;
+diff --git a/audio/aidl/default/include/core-impl/StreamAlsaMonoPipe.h b/audio/aidl/default/include/core-impl/StreamAlsaMonoPipe.h
+index 0befa96555..5ed3b3330a 100644
+--- a/audio/aidl/default/include/core-impl/StreamAlsaMonoPipe.h
++++ b/audio/aidl/default/include/core-impl/StreamAlsaMonoPipe.h
+@@ -33,6 +33,9 @@ namespace aidl::android::hardware::audio::core {
+ // Used by StreamPrimary (and any other implementation that needs the pipe path).
+ class StreamAlsaMonoPipe : public StreamAlsaBase {
+     static constexpr size_t kInputPipeBuffers = 4;
++    // Room for a late buffer and the one that follows it, which the writer
++    // delivers back to back; with a single buffer the second one is dropped.
++    static constexpr size_t kOutputPipeBuffers = 2;
+ 
+   public:
+     StreamAlsaMonoPipe(StreamContext* context, const Metadata& metadata, int readWriteRetries);
+diff --git a/audio/aidl/default/include/core-impl/StreamPrimary.h b/audio/aidl/default/include/core-impl/StreamPrimary.h
+index 87dcc3b166..12b26ba8cb 100644
+--- a/audio/aidl/default/include/core-impl/StreamPrimary.h
++++ b/audio/aidl/default/include/core-impl/StreamPrimary.h
+@@ -50,10 +50,11 @@ class StreamPrimary : public StreamAlsaMonoPipe {
+     std::vector<alsa::DeviceProfile> getDeviceProfiles() override;
+     bool isStubStream();
+ 
++    // Must stay below the ALSA buffer (80 ms with 10 ms periods).
++    static constexpr long kOutputLeadUs = 50000;
+     const bool mIsAsynchronous;
+     int64_t mStartTimeNs = 0;
+     long mFramesSinceStart = 0;
+-    bool mSkipNextTransfer = false;
+ 
+   private:
+     using AlsaDeviceId = std::pair<int, int>;
+diff --git a/audio/aidl/default/primary/StreamPrimary.cpp b/audio/aidl/default/primary/StreamPrimary.cpp
+index 8b026e75d4..458ad09aa3 100644
+--- a/audio/aidl/default/primary/StreamPrimary.cpp
++++ b/audio/aidl/default/primary/StreamPrimary.cpp
+@@ -88,7 +88,6 @@ StreamPrimary::StreamPrimary(StreamContext* context, const Metadata& metadata)
+     RETURN_STATUS_IF_ERROR(StreamAlsaMonoPipe::start());
+     mStartTimeNs = ::android::uptimeNanos();
+     mFramesSinceStart = 0;
+-    mSkipNextTransfer = false;
+     return ::android::OK;
+ }
+ 
+@@ -115,34 +114,31 @@ StreamPrimary::StreamPrimary(StreamContext* context, const Metadata& metadata)
+         RETURN_STATUS_IF_ERROR(StreamAlsaMonoPipe::start());
+         mStartTimeNs = ::android::uptimeNanos();
+         mFramesSinceStart = 0;
+-        mSkipNextTransfer = false;
+-    }
+-    // This is a workaround for the emulator implementation which has a host-side buffer
+-    // and is not being able to achieve real-time behavior similar to ADSPs (b/302587331).
+-    if (!mSkipNextTransfer) {
+-        RETURN_STATUS_IF_ERROR(
+-                StreamAlsaMonoPipe::transfer(buffer, frameCount, actualFrameCount, latencyMs));
+-    } else {
+-        LOG(DEBUG) << __func__ << ": skipping transfer (" << frameCount << " frames)";
+-        *actualFrameCount = frameCount;
+-        if (mIsInput) memset(buffer, 0, frameCount * mFrameSizeBytes);
+-        mSkipNextTransfer = false;
+     }
++    RETURN_STATUS_IF_ERROR(
++            StreamAlsaMonoPipe::transfer(buffer, frameCount, actualFrameCount, latencyMs));
+     if (!mIsAsynchronous) {
+         const long bufferDurationUs =
+                 (*actualFrameCount) * MICROS_PER_SECOND / mContext.getSampleRate();
+         const auto totalDurationUs =
+                 (::android::uptimeNanos() - mStartTimeNs) / NANOS_PER_MICROSECOND;
+         mFramesSinceStart += *actualFrameCount;
+-        const long totalOffsetUs =
+-                mFramesSinceStart * MICROS_PER_SECOND / mContext.getSampleRate() - totalDurationUs;
++        // Keep output this far ahead of the device: the ALSA thread can only
++        // write what is in the pipe, and the DSP plays a stale period when the
++        // ALSA buffer runs dry.
++        const long leadUs = mIsInput ? 0 : kOutputLeadUs;
++        const long totalOffsetUs = mFramesSinceStart * MICROS_PER_SECOND / mContext.getSampleRate() -
++                                   totalDurationUs - leadUs;
+         LOG(VERBOSE) << __func__ << ": totalOffsetUs " << totalOffsetUs;
+         if (totalOffsetUs > 0) {
+             const long sleepTimeUs = std::min(totalOffsetUs, bufferDurationUs);
+             LOG(VERBOSE) << __func__ << ": sleeping for " << sleepTimeUs << " us";
+             usleep(sleepTimeUs);
+-        } else {
+-            mSkipNextTransfer = true;
++        } else if (totalOffsetUs < -leadUs) {
++            // Behind real time (a late writer): restart the pacing from now
++            // instead of dropping the next buffer, which is audible.
++            mStartTimeNs = ::android::uptimeNanos();
++            mFramesSinceStart = 0;
+         }
+     } else {
+         LOG(VERBOSE) << __func__ << ": asynchronous transfer";
+-- 
+2.53.0
+

@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 30 Nov 2026 18:06:29 +0100
-Subject: [PATCH 3/9] audio: aidl: default: accept analog wired devices in the
- primary module
+Subject: [PATCH 03/10] audio: aidl: default: accept analog wired devices in
+ the primary module
 
 Module::populateConnectedDevicePort() refuses every device with a
 connection type, so connecting a wired headset failed. Analog wired

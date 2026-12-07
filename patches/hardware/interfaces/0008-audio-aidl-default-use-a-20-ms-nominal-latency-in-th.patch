@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Sat, 5 Dec 2026 16:08:30 +0100
-Subject: [PATCH 8/9] audio: aidl: default: use a 20 ms nominal latency in the
- primary module
+Subject: [PATCH 08/10] audio: aidl: default: use a 20 ms nominal latency in
+ the primary module
 
 The 85 ms (4096 frames) value suits the virtual device. On hardware,
 mixer periods longer than the buffers of real-time clients such as
