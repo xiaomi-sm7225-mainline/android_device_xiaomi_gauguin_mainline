@@ -10,10 +10,10 @@
 /dev/dma_heap/system-uncached 0444 system   system
 /dev/input/*              0660   root       input
 
-# CAMSS (libcamera)
+# CAMSS (libcamera) and venus; media owns the video nodes for the Codec2 service
 /dev/media*               0660   system     camera
 /dev/v4l-subdev*          0660   system     camera
-/dev/video*               0660   system     camera
+/dev/video*               0660   media      camera
 
 # Firmware lookup (GPU sqe/gmu/zap, touch) is done by the kernel from these
 firmware_directories /vendor/firmware/ /vendor/firmware/qcom/

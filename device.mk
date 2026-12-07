@@ -419,6 +419,24 @@ PRODUCT_VENDOR_PROPERTIES += \
     bluetooth.profile.pan.panu.enabled=true \
     bluetooth.profile.pbap.server.enabled=true
 
+# Hardware video codecs: V4L2 Codec2 service on the venus driver
+PRODUCT_SOONG_NAMESPACES += external/v4l2_codec2
+PRODUCT_PACKAGES += \
+    android.hardware.media.c2-service-v4l2 \
+    libc2plugin_store
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/media/media_codecs_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml \
+    $(DEVICE_PATH)/media/android.hardware.media.c2-extended-seccomp_policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/android.hardware.media.c2-extended-seccomp_policy
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.vendor.v4l2_codec2.decoder.supported.h264=true \
+    ro.vendor.v4l2_codec2.decoder.supported.hevc=true \
+    ro.vendor.v4l2_codec2.encoder.supported.h264=true \
+    ro.vendor.v4l2_codec2.decode_concurrent_instances=8 \
+    ro.vendor.v4l2_codec2.encode_concurrent_instances=8
+
+# Codec2 pools: ION, GRALLOC (bufferpool for ByteBuffer output) and BUFFERQUEUE
+PRODUCT_VENDOR_PROPERTIES += debug.stagefright.c2-poolmask=0x70000
+
 # Codec2: use the AIDL software codec service (media.swcodec) instead of the
 # default HIDL selection, as Cuttlefish.
 PRODUCT_VENDOR_PROPERTIES += media.c2.hal.selection=aidl

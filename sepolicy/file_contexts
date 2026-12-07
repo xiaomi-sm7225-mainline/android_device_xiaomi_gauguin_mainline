@@ -87,3 +87,4 @@
 /vendor/bin/imsqmidaemon                      u:object_r:ims_exec:s0
 /dev/socket/ims_qmid                          u:object_r:ims_socket:s0
 /dev/socket/ims_datad                         u:object_r:ims_socket:s0
+/vendor/bin/hw/android\.hardware\.media\.c2-service-v4l2               u:object_r:mediacodec_exec:s0
