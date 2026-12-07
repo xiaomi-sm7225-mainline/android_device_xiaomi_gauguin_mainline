@@ -3,41 +3,44 @@
      SPDX-FileCopyrightText: The LineageOS Project
      SPDX-License-Identifier: Apache-2.0
 -->
-<!-- V4L2 Codec2 components on the venus driver, up to 1080p in either orientation.
-     4K is not enabled yet. -->
+<!-- V4L2 Codec2 components on the venus driver. Decoders up to 4K30 (lower SoC SKU limits of the
+     downstream driver), the encoder up to 1080p in either orientation. -->
 <MediaCodecs>
     <Decoders>
         <MediaCodec name="c2.v4l2.avc.decoder" type="video/avc">
-            <Limit name="size" min="96x96" max="1920x1920" />
+            <Limit name="size" min="96x96" max="4096x4096" />
             <Limit name="alignment" value="2x2" />
             <Limit name="block-size" value="16x16" />
-            <Limit name="block-count" range="1-8160" />
-            <Limit name="blocks-per-second" min="36" max="489600" />
-            <Limit name="bitrate" range="1-62500000" />
+            <Limit name="block-count" range="1-34816" />
+            <Limit name="blocks-per-second" min="36" max="979200" />
+            <Limit name="bitrate" range="1-100000000" />
             <Limit name="concurrent-instances" max="8" />
             <Limit name="performance-point-1920x1080" value="60" />
+            <Limit name="performance-point-3840x2160" value="30" />
             <Feature name="adaptive-playback" />
         </MediaCodec>
         <MediaCodec name="c2.v4l2.hevc.decoder" type="video/hevc">
-            <Limit name="size" min="96x96" max="1920x1920" />
+            <Limit name="size" min="96x96" max="4096x4096" />
             <Limit name="alignment" value="2x2" />
             <Limit name="block-size" value="16x16" />
-            <Limit name="block-count" range="1-8160" />
-            <Limit name="blocks-per-second" min="36" max="489600" />
-            <Limit name="bitrate" range="1-62500000" />
+            <Limit name="block-count" range="1-34816" />
+            <Limit name="blocks-per-second" min="36" max="979200" />
+            <Limit name="bitrate" range="1-100000000" />
             <Limit name="concurrent-instances" max="8" />
             <Limit name="performance-point-1920x1080" value="60" />
+            <Limit name="performance-point-3840x2160" value="30" />
             <Feature name="adaptive-playback" />
         </MediaCodec>
         <MediaCodec name="c2.v4l2.vp9.decoder" type="video/x-vnd.on2.vp9">
-            <Limit name="size" min="96x96" max="1920x1920" />
+            <Limit name="size" min="96x96" max="4096x4096" />
             <Limit name="alignment" value="2x2" />
             <Limit name="block-size" value="16x16" />
-            <Limit name="block-count" range="1-8160" />
-            <Limit name="blocks-per-second" min="36" max="489600" />
-            <Limit name="bitrate" range="1-62500000" />
+            <Limit name="block-count" range="1-34816" />
+            <Limit name="blocks-per-second" min="36" max="979200" />
+            <Limit name="bitrate" range="1-100000000" />
             <Limit name="concurrent-instances" max="8" />
             <Limit name="performance-point-1920x1080" value="60" />
+            <Limit name="performance-point-3840x2160" value="30" />
             <Feature name="adaptive-playback" />
         </MediaCodec>
     </Decoders>
