@@ -4,7 +4,7 @@
      SPDX-License-Identifier: Apache-2.0
 -->
 <!-- V4L2 Codec2 components on the venus driver. Decoders up to 4K30 (lower SoC SKU limits of the
-     downstream driver), the encoder up to 1080p in either orientation. -->
+     downstream driver), MPEG-2 up to 1080p30, the encoder up to 1080p in either orientation. -->
 <MediaCodecs>
     <Decoders>
         <MediaCodec name="c2.v4l2.avc.decoder" type="video/avc">
@@ -41,6 +41,17 @@
             <Limit name="concurrent-instances" max="8" />
             <Limit name="performance-point-1920x1080" value="60" />
             <Limit name="performance-point-3840x2160" value="30" />
+            <Feature name="adaptive-playback" />
+        </MediaCodec>
+        <MediaCodec name="c2.v4l2.mpeg2.decoder" type="video/mpeg2">
+            <Limit name="size" min="128x128" max="1920x1088" />
+            <Limit name="alignment" value="2x2" />
+            <Limit name="block-size" value="16x16" />
+            <Limit name="block-count" range="64-8160" />
+            <Limit name="blocks-per-second" min="64" max="244800" />
+            <Limit name="bitrate" range="1-40000000" />
+            <Limit name="concurrent-instances" max="8" />
+            <Limit name="performance-point-1920x1080" value="30" />
             <Feature name="adaptive-playback" />
         </MediaCodec>
     </Decoders>
