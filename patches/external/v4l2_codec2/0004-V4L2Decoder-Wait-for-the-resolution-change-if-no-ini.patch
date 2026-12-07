@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 01:37:14 +0100
+Subject: [PATCH 4/6] V4L2Decoder: Wait for the resolution change if no initial
+ output is set up
+
+Some drivers (e.g. venus) only report the CAPTURE format after the first
+source change event.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: Ie42c0c994f01f5cb3c8ba240042a09310795e4a7
+---
+ v4l2/V4L2Decoder.cpp | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 44bd196..2101235 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -173,8 +173,10 @@ bool V4L2Decoder::start(const VideoCodec& codec, const size_t inputBufferSize,
+         return false;
+     }
+     if (!setupInitialOutput()) {
+-        ALOGE("Unable to setup initial output");
+-        return false;
++        // Some drivers (e.g. venus) report the CAPTURE format only after the
++        // first resolution change event. The output queue is set up then.
++        ALOGW("Unable to setup initial output, waiting for a resolution change");
++        mInitialEosBuffer = nullptr;
+     }
+ 
+     if (!mDevice->startPolling(mTaskRunner,
+-- 
+2.53.0
+

@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 01:37:14 +0100
+Subject: [PATCH 3/6] V4L2Decoder: Let the driver take the coded size from the
+ stream
+
+ui::Size() is -1x-1, which drivers may clamp to their maximum size and
+then reject for its load. Set 0x0 instead.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: I986a154b68012e4e1b6290948ea0a81af9e30450
+---
+ v4l2/V4L2Decoder.cpp | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 52b63b1..44bd196 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -202,7 +202,9 @@ bool V4L2Decoder::setupInputFormat(const uint32_t inputPixelFormat, const size_t
+     }
+ 
+     // Setup the input format.
+-    auto format = mInputQueue->setFormat(inputPixelFormat, ui::Size(), inputBufferSize, 0);
++    // The coded size is not known yet. ui::Size() is -1x-1, which drivers may
++    // clamp to their maximum size; 0x0 asks them to take it from the stream.
++    auto format = mInputQueue->setFormat(inputPixelFormat, ui::Size(0, 0), inputBufferSize, 0);
+     if (!format) {
+         ALOGE("Failed to call IOCTL to set input format.");
+         return false;
+-- 
+2.53.0
+

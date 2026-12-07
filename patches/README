@@ -33,6 +33,19 @@ frameworks/av/0001-codec2-Vectorize-the-RGB-to-YUV-conversion-of-interl.patch
     per-pixel loop; without it 720p recording runs at ~11 fps. Bit-identical
     output.
 
+external/v4l2_codec2/ (V4L2 Codec2 service on the venus driver)
+    0001 look for codec nodes past /dev/video9 (CAMSS registers its nodes
+         first; venus is video13/14).
+    0002 flush the CPU caches of input buffers before queueing them; without
+         it reused bitstream buffers are read stale and frames decode partly.
+    0003 set a 0x0 coded size; -1x-1 became 8192x8192 and venus rejected the
+         session load.
+    0004 wait for the resolution change when the CAPTURE format is not
+         available yet (venus).
+    0005 support AIDL bufferpool (bufferpool2) output blocks.
+    0006 send the codec specific data with the next frame: venus stalls on
+         an HEVC buffer with parameter sets only.
+
 hardware/interfaces/0001-audio-aidl-default-publish-the-primary-output-device.patch
     The example AIDL audio HAL publishes the selected primary output device
     (speaker/earpiece) in vendor.audio.primary.out_device; init switches the
