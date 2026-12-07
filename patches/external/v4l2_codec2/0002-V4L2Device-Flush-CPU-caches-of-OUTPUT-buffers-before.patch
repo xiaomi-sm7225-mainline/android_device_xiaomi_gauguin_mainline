@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 7 Dec 2026 01:37:14 +0100
-Subject: [PATCH 2/6] V4L2Device: Flush CPU caches of OUTPUT buffers before
+Subject: [PATCH 2/9] V4L2Device: Flush CPU caches of OUTPUT buffers before
  queueing
 
 Codec2 writes input buffers through cached CPU mappings without DMA-buf

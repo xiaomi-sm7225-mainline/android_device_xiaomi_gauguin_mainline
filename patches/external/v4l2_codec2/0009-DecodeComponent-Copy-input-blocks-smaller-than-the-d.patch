@@ -1,0 +1,151 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 16:29:39 +0100
+Subject: [PATCH 9/9] DecodeComponent: Copy input blocks smaller than the
+ driver's input size
+
+Block model clients such as the thumbnail extractor size their input
+blocks to the frame, but V4L2 drivers like venus reject DMABUFs smaller
+than their input sizeimage, so the decode failed on the first QBUF.
+Copy such blocks into a block of the size the driver reported, and use
+that size instead of the C2 max input size for the CSD copy too.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: I64170faf987497252d6c3764b359260e6f942618
+---
+ components/DecodeComponent.cpp                | 23 ++++++++++---------
+ .../v4l2_codec2/components/DecodeComponent.h  |  4 ++--
+ .../v4l2_codec2/components/VideoDecoder.h     |  3 +++
+ v4l2/V4L2Decoder.cpp                          |  1 +
+ v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h   |  3 +++
+ 5 files changed, 21 insertions(+), 13 deletions(-)
+
+diff --git a/components/DecodeComponent.cpp b/components/DecodeComponent.cpp
+index 3a8ec66..a866c5a 100644
+--- a/components/DecodeComponent.cpp
++++ b/components/DecodeComponent.cpp
+@@ -474,20 +474,22 @@ void DecodeComponent::processWork(const int32_t bitstreamId, const C2Work* work)
+     C2ConstLinearBlock linearBlock = work->input.buffers.front()->data().linearBlocks().front();
+     ALOG_ASSERT(linearBlock.size() > 0u, "Input buffer of work(%d) is empty.", bitstreamId);
+ 
+-    if (!mPendingCSD.empty()) {
+-        std::optional<C2ConstLinearBlock> merged = prependPendingCSD(linearBlock);
+-        if (!merged) {
++    // The decoder may need larger input buffers than clients using the block model (e.g. the
++    // thumbnail extractor) send, as they size the blocks to the frame.
++    if (!mPendingCSD.empty() || linearBlock.capacity() < mDecoder->getMinInputBufferSize()) {
++        std::optional<C2ConstLinearBlock> copy = copyToInputBlock(linearBlock);
++        if (!copy) {
+             reportError(C2_NO_MEMORY);
+             return;
+         }
+-        processWorkBuffer(bitstreamId, *merged);
++        processWorkBuffer(bitstreamId, *copy);
+         return;
+     }
+ 
+     processWorkBuffer(bitstreamId, linearBlock);
+ }
+ 
+-std::optional<C2ConstLinearBlock> DecodeComponent::prependPendingCSD(
++std::optional<C2ConstLinearBlock> DecodeComponent::copyToInputBlock(
+         const C2ConstLinearBlock& block) {
+     C2ReadView src = block.map().get();
+     if (src.error() != C2_OK) {
+@@ -502,18 +504,17 @@ std::optional<C2ConstLinearBlock> DecodeComponent::prependPendingCSD(
+         return std::nullopt;
+     }
+ 
+-    // V4L2 needs input buffers of at least the negotiated input buffer size.
+     const size_t size = mPendingCSD.size() + block.size();
+-    const size_t capacity = std::max(size, mIntfImpl->getInputBufferSize());
++    const size_t capacity = std::max(size, mDecoder->getMinInputBufferSize());
+     const C2MemoryUsage usage = {C2MemoryUsage::CPU_READ, C2MemoryUsage::CPU_WRITE};
+-    std::shared_ptr<C2LinearBlock> merged;
+-    status = pool->fetchLinearBlock(capacity, usage, &merged);
++    std::shared_ptr<C2LinearBlock> copy;
++    status = pool->fetchLinearBlock(capacity, usage, &copy);
+     if (status != C2_OK) {
+         ALOGE("Failed to allocate a linear block of %zu bytes: %d", capacity, status);
+         return std::nullopt;
+     }
+ 
+-    C2WriteView dst = merged->map().get();
++    C2WriteView dst = copy->map().get();
+     if (dst.error() != C2_OK) {
+         ALOGE("Failed to map the linear block: %d", dst.error());
+         return std::nullopt;
+@@ -522,7 +523,7 @@ std::optional<C2ConstLinearBlock> DecodeComponent::prependPendingCSD(
+     memcpy(dst.data() + mPendingCSD.size(), src.data(), block.size());
+     mPendingCSD.clear();
+ 
+-    return merged->share(0, size, C2Fence());
++    return copy->share(0, size, C2Fence());
+ }
+ 
+ void DecodeComponent::processWorkBuffer(const int32_t bitstreamId,
+diff --git a/components/include/v4l2_codec2/components/DecodeComponent.h b/components/include/v4l2_codec2/components/DecodeComponent.h
+index cf34ccd..1d80720 100644
+--- a/components/include/v4l2_codec2/components/DecodeComponent.h
++++ b/components/include/v4l2_codec2/components/DecodeComponent.h
+@@ -70,8 +70,8 @@ protected:
+     void processCSDWork(const int32_t bitstreamId, const C2Work* work);
+     void processWork(const int32_t bitstreamId, const C2Work* work);
+     void processWorkBuffer(const int32_t bitstreamId, const C2ConstLinearBlock& linearBlock);
+-    // Copy |mPendingCSD| and |block| into a new linear block.
+-    std::optional<C2ConstLinearBlock> prependPendingCSD(const C2ConstLinearBlock& block);
++    // Copy |mPendingCSD| and |block| into a new block of at least the decoder's input size.
++    std::optional<C2ConstLinearBlock> copyToInputBlock(const C2ConstLinearBlock& block);
+ 
+     // Get the buffer pool.
+     std::unique_ptr<VideoFramePool> getVideoFramePool(const ui::Size& size,
+diff --git a/components/include/v4l2_codec2/components/VideoDecoder.h b/components/include/v4l2_codec2/components/VideoDecoder.h
+index 3e3fec4..afa1bb3 100644
+--- a/components/include/v4l2_codec2/components/VideoDecoder.h
++++ b/components/include/v4l2_codec2/components/VideoDecoder.h
+@@ -37,6 +37,9 @@ public:
+     virtual void decode(std::unique_ptr<ConstBitstreamBuffer> buffer, DecodeCB decodeCb) = 0;
+     virtual void drain(DecodeCB drainCb) = 0;
+     virtual void flush() = 0;
++
++    // The minimum capacity of input buffers, or 0 if there is none.
++    virtual size_t getMinInputBufferSize() const { return 0; }
+ };
+ 
+ }  // namespace android
+diff --git a/v4l2/V4L2Decoder.cpp b/v4l2/V4L2Decoder.cpp
+index 2101235..7506935 100644
+--- a/v4l2/V4L2Decoder.cpp
++++ b/v4l2/V4L2Decoder.cpp
+@@ -212,6 +212,7 @@ bool V4L2Decoder::setupInputFormat(const uint32_t inputPixelFormat, const size_t
+         return false;
+     }
+     ALOG_ASSERT(format->fmt.pix_mp.pixelformat == inputPixelFormat);
++    mInputBufferSize = format->fmt.pix_mp.plane_fmt[0].sizeimage;
+ 
+     if (mInputQueue->allocateBuffers(kNumInputBuffers, V4L2_MEMORY_DMABUF) == 0) {
+         ALOGE("Failed to allocate input buffer.");
+diff --git a/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h b/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
+index c825f74..2426a3a 100644
+--- a/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
++++ b/v4l2/include/v4l2_codec2/v4l2/V4L2Decoder.h
+@@ -47,6 +47,7 @@ public:
+     void decode(std::unique_ptr<ConstBitstreamBuffer> buffer, DecodeCB decodeCb) override;
+     void drain(DecodeCB drainCb) override;
+     void flush() override;
++    size_t getMinInputBufferSize() const override { return mInputBufferSize; }
+ 
+ private:
+     static constexpr size_t kNumInputBuffers = 16;
+@@ -108,6 +109,8 @@ private:
+ 
+     scoped_refptr<V4L2Device> mDevice;
+     scoped_refptr<V4L2Queue> mInputQueue;
++    // Input buffer size required by the driver.
++    size_t mInputBufferSize = 0;
+     scoped_refptr<V4L2Queue> mOutputQueue;
+ 
+     // Contains the initial EOS buffer, until DRC event is dequeued.
+-- 
+2.53.0
+

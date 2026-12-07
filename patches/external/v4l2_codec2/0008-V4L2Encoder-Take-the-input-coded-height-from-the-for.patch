@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 7 Dec 2026 13:40:43 +0100
-Subject: [PATCH 8/8] V4L2Encoder: Take the input coded height from the format
+Subject: [PATCH 8/9] V4L2Encoder: Take the input coded height from the format
 
 Deriving the coded height from sizeimage gives too many lines when the
 driver pads the buffer, as venus does. Buffers allocated for that height

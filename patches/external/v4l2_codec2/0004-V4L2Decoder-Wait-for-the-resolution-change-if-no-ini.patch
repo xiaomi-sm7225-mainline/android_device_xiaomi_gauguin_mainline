@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Penguin766 <penguin0506766@gmail.com>
 Date: Mon, 7 Dec 2026 01:37:14 +0100
-Subject: [PATCH 4/6] V4L2Decoder: Wait for the resolution change if no initial
+Subject: [PATCH 4/9] V4L2Decoder: Wait for the resolution change if no initial
  output is set up
 
 Some drivers (e.g. venus) only report the CAPTURE format after the first
