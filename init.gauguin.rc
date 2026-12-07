@@ -19,6 +19,8 @@ on late-fs
 
 on post-fs-data
     mkdir /data/vendor 0771 root root encryption=Require
+    # The venus firmware is on /vendor, so the probe at boot fails
+    write /sys/bus/platform/drivers/qcom-venus/bind aa00000.video-codec
     # Writable sensors registry, served by hexagonrpcd -w (seeded from vendor)
     mkdir /data/vendor/sensors 0770 system system
     # QTI location stack (GNSS HAL): logs/config and its IPC sockets, as official

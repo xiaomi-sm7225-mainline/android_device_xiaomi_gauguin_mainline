@@ -61,6 +61,7 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/a630_sqe.fw:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/a630_sqe.fw \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/a619_gmu.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/a619_gmu.bin \
     $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/a615_zap.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/a615_zap.mbn \
+    $(DEVICE_PATH)/prebuilts/firmware/qcom/sm7225/xiaomi/gauguin/venus.mbn:$(TARGET_COPY_OUT_VENDOR)/firmware/qcom/sm7225/xiaomi/gauguin/venus.mbn \
     $(DEVICE_PATH)/prebuilts/firmware/novatek_nt36672c_j17_fw01.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/novatek_nt36672c_j17_fw01.bin \
     $(DEVICE_PATH)/prebuilts/firmware/novatek_nt36672c_j17_fw01.bin:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/firmware/novatek_nt36672c_j17_fw01.bin \
     $(DEVICE_PATH)/prebuilts/firmware/aw8624_haptic.bin:$(TARGET_COPY_OUT_VENDOR)/firmware/aw8624_haptic.bin
