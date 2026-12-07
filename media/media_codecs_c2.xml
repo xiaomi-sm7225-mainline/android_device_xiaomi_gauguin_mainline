@@ -31,9 +31,7 @@
         </MediaCodec>
     </Decoders>
     <Encoders>
-        <!-- Ranked after the software encoder: Surface input (screen recording,
-             camera) does not work yet, RGBA buffers cannot be mapped for conversion. -->
-        <MediaCodec name="c2.v4l2.avc.encoder" type="video/avc" rank="1024">
+        <MediaCodec name="c2.v4l2.avc.encoder" type="video/avc">
             <Limit name="size" min="96x96" max="1920x1920" />
             <Limit name="alignment" value="2x2" />
             <Limit name="block-size" value="16x16" />
