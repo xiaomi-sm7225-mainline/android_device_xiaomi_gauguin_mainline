@@ -45,6 +45,14 @@ external/v4l2_codec2/ (V4L2 Codec2 service on the venus driver)
     0005 support AIDL bufferpool (bufferpool2) output blocks.
     0006 send the codec specific data with the next frame: venus stalls on
          an HEVC buffer with parameter sets only.
+    0007 queue single-planar encoder input with the driver's sizeimage as
+         length; venus pads it and vb2 rejects shorter buffers.
+    0008 take the encoder input coded height from the format, not from the
+         padded sizeimage (wrong chroma offset: green band).
+
+external/minigbm/0001-cros_gralloc-Allow-locking-video-encoder-buffers.patch
+    Encoder buffers are allocated CPU readable but lock() refused them, so
+    the V4L2 encoder could not convert screen recording (RGBA) input.
 
 hardware/interfaces/0001-audio-aidl-default-publish-the-primary-output-device.patch
     The example AIDL audio HAL publishes the selected primary output device

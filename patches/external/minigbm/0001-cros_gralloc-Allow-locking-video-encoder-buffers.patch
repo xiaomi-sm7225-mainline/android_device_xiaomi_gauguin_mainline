@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 13:40:48 +0100
+Subject: [PATCH] cros_gralloc: Allow locking video encoder buffers
+
+Buffers with BufferUsage::VIDEO_ENCODER are allocated with
+BO_USE_SW_READ_OFTEN (b/30054495), so they are CPU readable. Allow
+lock() on them, so that encoders can convert RGB input on the CPU.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: I4513d9ad1856e28e1447e8b3d38c440f52d1b093
+---
+ cros_gralloc/cros_gralloc_driver.cc | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/cros_gralloc/cros_gralloc_driver.cc b/cros_gralloc/cros_gralloc_driver.cc
+index 706dee9..d6c65e8 100644
+--- a/cros_gralloc/cros_gralloc_driver.cc
++++ b/cros_gralloc/cros_gralloc_driver.cc
+@@ -491,8 +491,11 @@ int32_t cros_gralloc_driver::lock(buffer_handle_t handle, int32_t acquire_fence,
+ 	}
+ 
+ 	if (!is_running_with_software_rendering_) {
+-		if ((hnd->usage & (GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK)) ==
+-		    0) {
++		bool cpu_usage =
++		    hnd->usage & (GRALLOC_USAGE_SW_READ_MASK | GRALLOC_USAGE_SW_WRITE_MASK);
++		/* Video encoder buffers are CPU readable, see b/30054495. */
++		bool cpu_flags = hnd->use_flags & (BO_USE_SW_READ_OFTEN | BO_USE_SW_READ_RARELY);
++		if (!cpu_usage && !cpu_flags) {
+ 			ALOGE("Attempted to lock() a buffer that was not allocated with a "
+ 			      "BufferUsage::CPU_* usage.");
+ 			return -EINVAL;
+-- 
+2.53.0
+

@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 13:40:43 +0100
+Subject: [PATCH 7/8] V4L2Encoder: Use the driver's sizeimage as single-planar
+ input length
+
+The driver's sizeimage can include padding past the color planes, as
+on venus, and vb2 rejects buffers queued with a shorter length.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: I96d0c189c096687d2054628fcd53d5ebfee53e0a
+---
+ v4l2/V4L2Encoder.cpp | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/v4l2/V4L2Encoder.cpp b/v4l2/V4L2Encoder.cpp
+index 730827c..7af78bd 100644
+--- a/v4l2/V4L2Encoder.cpp
++++ b/v4l2/V4L2Encoder.cpp
+@@ -8,6 +8,7 @@
+ #include <v4l2_codec2/v4l2/V4L2Encoder.h>
+ 
+ #include <stdint.h>
++#include <algorithm>
+ #include <optional>
+ #include <vector>
+ 
+@@ -796,7 +797,9 @@ bool V4L2Encoder::enqueueInputBuffer(std::unique_ptr<InputFrame> frame) {
+         buffer->setPlaneDataOffset(0, planes[0].mOffset);
+         bytesUsed += planes[0].mOffset;
+         // Workaround: filling length should not be needed. This is a bug of videobuf2 library.
+-        buffer->setPlaneSize(0, bytesUsed);
++        // The driver's sizeimage may include padding past the color planes (venus).
++        buffer->setPlaneSize(0, std::max(bytesUsed, mInputLayout->mPlanes[0].mSize +
++                                                            planes[0].mOffset));
+         buffer->setPlaneBytesUsed(0, bytesUsed);
+         // We only have one memory plane so we shall submit only one FD. The others are duplicates
+         // of the first one anyway.
+-- 
+2.53.0
+

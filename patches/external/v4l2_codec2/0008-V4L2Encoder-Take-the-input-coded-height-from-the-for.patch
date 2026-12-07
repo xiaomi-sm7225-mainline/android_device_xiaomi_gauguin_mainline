@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Penguin766 <penguin0506766@gmail.com>
+Date: Mon, 7 Dec 2026 13:40:43 +0100
+Subject: [PATCH 8/8] V4L2Encoder: Take the input coded height from the format
+
+Deriving the coded height from sizeimage gives too many lines when the
+driver pads the buffer, as venus does. Buffers allocated for that height
+put the chroma plane where the driver does not expect it.
+
+Assisted-by: LLM - Claude Opus 5.5
+Change-Id: Id94a57428f32f022a42157204b2c11349ebd86d0
+---
+ v4l2/V4L2Encoder.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/v4l2/V4L2Encoder.cpp b/v4l2/V4L2Encoder.cpp
+index 7af78bd..2411a98 100644
+--- a/v4l2/V4L2Encoder.cpp
++++ b/v4l2/V4L2Encoder.cpp
+@@ -507,6 +507,12 @@ bool V4L2Encoder::configureInputFormat(VideoPixelFormat inputFormat, uint32_t st
+     // Calculate the input coded size from the format.
+     // TODO(dstaessens): How is this different from mInputLayout->coded_size()?
+     mInputCodedSize = V4L2Device::allocatedSizeFromV4L2Format(*format);
++    // The driver's sizeimage may include padding past the color planes (venus), which inflates the
++    // height derived from it. The format's height is the coded height if it covers the frame.
++    if (format->fmt.pix_mp.height >= static_cast<uint32_t>(mVisibleSize.height) &&
++        format->fmt.pix_mp.height < static_cast<uint32_t>(mInputCodedSize.height)) {
++        mInputCodedSize.height = format->fmt.pix_mp.height;
++    }
+ 
+     // Configuring the input format might cause the output buffer size to change.
+     auto outputFormat = mOutputQueue->getFormat();
+-- 
+2.53.0
+
